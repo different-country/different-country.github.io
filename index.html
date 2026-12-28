@@ -127,40 +127,71 @@ function startApp() {
   subscribeRealtime();
 }
 
+function withTimeout(promise, ms = 7000) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Таймаут сети (отключи zapret/VPN если включен)')), ms))
+  ]);
+}
+
 function dataUrlToBlob(dataUrl) {
   return new Promise((resolve) => {
+    if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) {
+      resolve(null);
+      return;
+    }
+    const timer = setTimeout(() => resolve(null), 4000);
     const img = new Image();
     img.onload = () => {
-      const w = Math.min(480, img.width);
-      const h = Math.round(img.height * (w / img.width));
-      const canvas = document.createElement('canvas');
-      canvas.width = w; canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, w, h);
-      ctx.drawImage(img, 0, 0, w, h);
-      canvas.toBlob((blob) => resolve(blob), 'image/webp', 0.78);
+      try {
+        const w = Math.min(360, img.width || 300);
+        const h = Math.round((img.height || 180) * (w / (img.width || 300)));
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        canvas.toBlob((blob) => {
+          clearTimeout(timer);
+          resolve(blob);
+        }, 'image/webp', 0.68);
+      } catch (e) {
+        clearTimeout(timer);
+        resolve(null);
+      }
     };
-    img.onerror = () => resolve(null);
+    img.onerror = () => {
+      clearTimeout(timer);
+      resolve(null);
+    };
     img.src = dataUrl;
   });
 }
 
 async function uploadFlagToStorage(flagData, id) {
-  if (!flagData) return '';
+  if (!flagData || typeof flagData !== 'string') return '';
   if (flagData.startsWith('http')) return flagData;
-  const blob = await dataUrlToBlob(flagData);
-  if (!blob) return '';
-  const fileName = `flag_${id}_${Date.now()}.webp`;
-  const { error } = await sb.storage.from('flags').upload(fileName, blob, {
-    contentType: 'image/webp',
-    upsert: true
-  });
-  if (error) {
-    console.error('Ошибка загрузки картинки:', error);
+  try {
+    const blob = await dataUrlToBlob(flagData);
+    if (!blob) return '';
+    const fileName = `flag_${id}_${Date.now()}_${Math.floor(Math.random()*1000)}.webp`;
+    const { error } = await withTimeout(
+      sb.storage.from('flags').upload(fileName, blob, {
+        contentType: 'image/webp',
+        upsert: true
+      }),
+      8000
+    );
+    if (error) {
+      console.warn('Storage error:', error.message);
+      return '';
+    }
+    const { data } = sb.storage.from('flags').getPublicUrl(fileName);
+    return data.publicUrl;
+  } catch (e) {
+    console.warn('Upload failed:', e.message);
     return '';
   }
-  const { data } = sb.storage.from('flags').getPublicUrl(fileName);
-  return data.publicUrl;
 }
 
 function makePlaceholderFlag() {
@@ -178,32 +209,35 @@ async function fetchAll() {
   const badge = document.getElementById('connBadge');
   badge.innerText = '● Синхронизация...';
 
-  const { data, error } = await sb
-    .from('countries')
-    .select('id, name, motto, capital, gov, pop, currency, lang, founded, desc, flag, created_at')
-    .order('created_at', { ascending: true });
+  try {
+    const { data, error } = await withTimeout(
+      sb.from('countries')
+        .select('id, name, motto, capital, gov, pop, currency, lang, founded, desc, flag, created_at')
+        .order('created_at', { ascending: true }),
+      8000
+    );
 
-  if (error) {
-    badge.innerText = '● Ошибка БД';
-    badge.style.color = '#f87171';
-    alert('Ошибка БД: ' + error.message);
-    return;
-  }
+    if (error) throw error;
 
-  badge.innerText = '● Онлайн';
-  badge.style.color = '#34d399';
-  countries = data || [];
-  document.getElementById('storageBar').innerText = `Общая база онлайн • Стран: ${countries.length}`;
+    badge.innerText = '● Онлайн';
+    badge.style.color = '#34d399';
+    countries = data || [];
+    document.getElementById('storageBar').innerText = `Общая база онлайн • Стран: ${countries.length}`;
 
-  if (countries.length > 0) {
-    if (!activeId || !countries.some(c => c.id === activeId)) {
-      activeId = countries[0].id;
+    if (countries.length > 0) {
+      if (!activeId || !countries.some(c => c.id === activeId)) {
+        activeId = countries[0].id;
+      }
+      renderSidebar();
+      renderArticle(activeId);
+    } else {
+      renderSidebar();
+      renderEmpty();
     }
-    renderSidebar();
-    renderArticle(activeId);
-  } else {
-    renderSidebar();
-    renderEmpty();
+  } catch (err) {
+    badge.innerText = '● Сбой сети';
+    badge.style.color = '#f87171';
+    console.error(err);
   }
 }
 
@@ -324,7 +358,7 @@ function openEditor(id = null) {
         <div style="display:flex; flex-direction:column; gap:6px;">
           <label for="edFlagFile" class="btn btn-primary" style="display:inline-block; width:fit-content;">📁 Выбрать флаг с устройства</label>
           <input type="file" id="edFlagFile" accept="image/*" style="display:none" onchange="onFlagSelected(event)">
-          <span id="compressStatus" style="font-size:12px; color:#34d399;">Флаг загружается в быстрое облачное хранилище</span>
+          <span id="compressStatus" style="font-size:12px; color:#34d399;">Флаг автоматически сжимается до ~20 КБ для мгновенной загрузки</span>
         </div>
       </div>
 
@@ -369,36 +403,37 @@ async function saveCountry() {
 
   const btn = document.getElementById('saveBtn');
   btn.disabled = true;
-  btn.innerText = 'Загрузка флага...';
+  btn.innerText = 'Сжимаем и грузим...';
 
-  const id = editingId || String(Date.now());
-  const flagUrl = await uploadFlagToStorage(currentFlagFileOrUrl, id);
+  try {
+    const id = editingId || String(Date.now());
+    const flagUrl = await uploadFlagToStorage(currentFlagFileOrUrl, id);
 
-  const row = {
-    id,
-    name,
-    motto: document.getElementById('edMotto').value.trim(),
-    capital: document.getElementById('edCapital').value.trim(),
-    gov: document.getElementById('edGov').value.trim(),
-    pop: document.getElementById('edPop').value.trim(),
-    currency: document.getElementById('edCurrency').value.trim(),
-    lang: document.getElementById('edLang').value.trim(),
-    founded: document.getElementById('edFounded').value.trim(),
-    desc: document.getElementById('edDesc').value.trim(),
-    flag: flagUrl,
-    created_at: editingId ? (countries.find(x => x.id === editingId)?.created_at || Date.now()) : Date.now()
-  };
+    const row = {
+      id,
+      name,
+      motto: document.getElementById('edMotto').value.trim(),
+      capital: document.getElementById('edCapital').value.trim(),
+      gov: document.getElementById('edGov').value.trim(),
+      pop: document.getElementById('edPop').value.trim(),
+      currency: document.getElementById('edCurrency').value.trim(),
+      lang: document.getElementById('edLang').value.trim(),
+      founded: document.getElementById('edFounded').value.trim(),
+      desc: document.getElementById('edDesc').value.trim(),
+      flag: flagUrl,
+      created_at: editingId ? (countries.find(x => x.id === editingId)?.created_at || Date.now()) : Date.now()
+    };
 
-  const { error } = await sb.from('countries').upsert(row);
-  if (error) {
-    alert('Ошибка сохранения: ' + error.message);
+    const { error } = await withTimeout(sb.from('countries').upsert(row), 8000);
+    if (error) throw error;
+
+    activeId = row.id;
+    await fetchAll();
+  } catch (err) {
+    alert('Не удалось сохранить (если включен zapret или VPN — выключи на минуту и нажми ещё раз): ' + err.message);
     btn.disabled = false;
     btn.innerText = '🚀 Опубликовать для всех';
-    return;
   }
-
-  activeId = row.id;
-  await fetchAll();
 }
 
 function cancelEdit() {
@@ -437,31 +472,36 @@ async function importWiki(e) {
       if (!Array.isArray(imported)) { alert('Неверный формат файла.'); return; }
       const bar = document.getElementById('storageBar');
       let okCount = 0;
-      for (let i = 0; i < imported.length; i++) {
-        const item = imported[i];
-        if (!item || !item.name) continue;
-        bar.innerText = `Загрузка в Storage: ${i + 1} из ${imported.length}...`;
-        const id = String(item.id || (Date.now() + i));
-        const flagUrl = await uploadFlagToStorage(item.flag, id);
-        const cleanRow = {
-          id,
-          name: String(item.name),
-          motto: item.motto || '',
-          capital: item.capital || '',
-          gov: item.gov || '',
-          pop: item.pop || '',
-          currency: item.currency || '',
-          lang: item.lang || '',
-          founded: item.founded || '',
-          desc: item.desc || item.description || '',
-          flag: flagUrl,
-          created_at: Number(item.created_at) || (Date.now() + i)
-        };
-        const { error } = await sb.from('countries').upsert(cleanRow);
-        if (!error) okCount++;
+
+      const batchSize = 5;
+      for (let i = 0; i < imported.length; i += batchSize) {
+        const batch = imported.slice(i, i + batchSize);
+        bar.innerText = `Быстрая загрузка: ${Math.min(i + batchSize, imported.length)} из ${imported.length}...`;
+        await Promise.all(batch.map(async (item, idx) => {
+          if (!item || !item.name) return;
+          const id = String(item.id || (Date.now() + i + idx));
+          const flagUrl = await uploadFlagToStorage(item.flag, id);
+          const cleanRow = {
+            id,
+            name: String(item.name),
+            motto: item.motto || '',
+            capital: item.capital || '',
+            gov: item.gov || '',
+            pop: item.pop || '',
+            currency: item.currency || '',
+            lang: item.lang || '',
+            founded: item.founded || '',
+            desc: item.desc || item.description || '',
+            flag: flagUrl,
+            created_at: Number(item.created_at) || (Date.now() + i + idx)
+          };
+          const { error } = await withTimeout(sb.from('countries').upsert(cleanRow), 8000).catch(() => ({ error: true }));
+          if (!error) okCount++;
+        }));
       }
+
       await fetchAll();
-      alert('Все страны и флаги загружены в Storage: ' + okCount);
+      alert('Готово! Загружено стран: ' + okCount);
     } catch (err) { alert('Ошибка: ' + err.message); }
   };
   reader.readAsText(file);
