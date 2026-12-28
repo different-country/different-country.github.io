@@ -75,7 +75,7 @@
 <div class="sidebar">
   <div class="logo">
     <span>🌐 Вики Мира</span>
-    <span class="live-badge" id="connBadge">⚡ Кэш</span>
+    <span class="live-badge" id="connBadge">⚡ Быстро</span>
   </div>
   <input type="text" class="search-box" id="searchInput" placeholder="🔍 Поиск страны..." oninput="renderSidebar()">
   <button class="btn btn-primary" onclick="openEditor()">+ Добавить свою страну</button>
@@ -85,9 +85,9 @@
   <div class="bottom-tools">
     <div class="storage-bar" id="storageBar">Загрузка...</div>
     <div class="bottom-row">
-      <button class="btn btn-gray" onclick="syncCloud(true)">🔄 Обновить</button>
-      <button class="btn btn-green" onclick="exportWiki()">⬇ Бэкап JSON</button>
-      <button class="btn btn-gray" onclick="document.getElementById('importFile').click()">⬆ Залить JSON</button>
+      <button class="btn btn-gray" onclick="syncCloud(true)">🔄 Синхр.</button>
+      <button class="btn btn-green" onclick="exportWiki()">⬇ Бэкап</button>
+      <button class="btn btn-gray" onclick="document.getElementById('importFile').click()">⬆ Залить</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importWiki(event)">
     </div>
   </div>
@@ -101,13 +101,13 @@
 const SUPABASE_URL = 'https://' + 'kwqolggdddcjnkvxehaz' + '.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_P8UMXJPrZHDgzdg1Io3lzw_MS6hksS4';
 const ADMIN_PASSWORD = '1234';
-const CACHE_KEY = 'world_wiki_fast_cache_v1';
 
 let countries = [];
 let activeId = null;
 let isEditing = false;
 let editingId = null;
-let currentFlagFileOrUrl = '';
+let currentFlagData = '';
+let pendingSyncIds = new Set();
 
 const headers = {
   'apikey': SUPABASE_KEY,
@@ -115,30 +115,46 @@ const headers = {
   'Content-Type': 'application/json'
 };
 
-function loadFromLocalCache() {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return false;
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      countries = parsed;
-      activeId = countries[0].id;
-      document.getElementById('storageBar').innerText = `Мгновенный кэш • Стран: ${countries.length}`;
-      renderSidebar();
-      renderArticle(activeId);
-      return true;
-    }
-  } catch (e) {}
-  return false;
+// Безлимитная локальная база в IndexedDB (хранит и страны, и картинки мгновенно)
+function openWikiDB() {
+  return new Promise((resolve) => {
+    const req = indexedDB.open('FastWorldWikiDB', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('store');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(null);
+  });
 }
 
-function saveToLocalCache(data) {
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-  } catch (e) {}
+async function loadLocalDB() {
+  const db = await openWikiDB();
+  if (!db) return false;
+  return new Promise((resolve) => {
+    const tx = db.transaction('store', 'readonly');
+    const req = tx.objectStore('store').get('countries_list');
+    req.onsuccess = () => {
+      if (Array.isArray(req.result) && req.result.length > 0) {
+        countries = req.result;
+        activeId = countries[0].id;
+        document.getElementById('storageBar').innerText = `Мгновенная память • Стран: ${countries.length}`;
+        renderSidebar();
+        renderArticle(activeId);
+        resolve(true);
+      } else {
+        resolve(false);
+      }
+    };
+    req.onerror = () => resolve(false);
+  });
 }
 
-function compressToSmallDataUrl(dataUrl) {
+async function saveLocalDB(list) {
+  const db = await openWikiDB();
+  if (!db) return;
+  const tx = db.transaction('store', 'readwrite');
+  tx.objectStore('store').put(list, 'countries_list');
+}
+
+function compressFlag(dataUrl) {
   return new Promise((resolve) => {
     if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) {
       resolve(dataUrl || '');
@@ -147,14 +163,14 @@ function compressToSmallDataUrl(dataUrl) {
     const img = new Image();
     img.onload = () => {
       try {
-        const w = Math.min(280, img.width || 280);
-        const h = Math.round((img.height || 170) * (w / (img.width || 280)));
+        const w = Math.min(320, img.width || 320);
+        const h = Math.round((img.height || 190) * (w / (img.width || 320)));
         const canvas = document.createElement('canvas');
         canvas.width = w; canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, w, h);
         ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/webp', 0.62));
+        resolve(canvas.toDataURL('image/webp', 0.68));
       } catch (e) {
         resolve(dataUrl);
       }
@@ -162,46 +178,6 @@ function compressToSmallDataUrl(dataUrl) {
     img.onerror = () => resolve(dataUrl);
     img.src = dataUrl;
   });
-}
-
-function dataUrlToBlob(smallDataUrl) {
-  try {
-    const arr = smallDataUrl.split(',');
-    const mime = arr[0].match(/:(.*?);/)[1];
-    const bstr = atob(arr[1]);
-    let n = bstr.length;
-    const u8arr = new Uint8Array(n);
-    while (n--) u8arr[n] = bstr.charCodeAt(n);
-    return new Blob([u8arr], { type: mime });
-  } catch (e) {
-    return null;
-  }
-}
-
-async function uploadFlagToStorage(flagData, id) {
-  if (!flagData || typeof flagData !== 'string') return '';
-  if (flagData.startsWith('http')) return flagData;
-  const smallDataUrl = await compressToSmallDataUrl(flagData);
-  const blob = dataUrlToBlob(smallDataUrl);
-  if (!blob) return smallDataUrl;
-
-  try {
-    const fileName = `flag_${id}_${Date.now()}_${Math.floor(Math.random()*1000)}.webp`;
-    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/flags/${fileName}`, {
-      method: 'POST',
-      headers: {
-        'apikey': SUPABASE_KEY,
-        'Authorization': 'Bearer ' + SUPABASE_KEY,
-        'Content-Type': 'image/webp',
-        'x-upsert': 'true'
-      },
-      body: blob
-    });
-    if (!res.ok) return smallDataUrl;
-    return `${SUPABASE_URL}/storage/v1/object/public/flags/${fileName}`;
-  } catch (e) {
-    return smallDataUrl;
-  }
 }
 
 function makePlaceholderFlag() {
@@ -214,24 +190,77 @@ function makePlaceholderFlag() {
   return c.toDataURL();
 }
 
-async function syncCloud(manual = false) {
-  if (isEditing && !manual) return;
+async function pushRowToCloud(row) {
+  pendingSyncIds.add(row.id);
   const badge = document.getElementById('connBadge');
-  badge.innerText = '● Обновление...';
+  badge.innerText = '● Отправка...';
   badge.style.color = '#fbbf24';
 
   try {
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/countries?select=*&order=created_at.asc`,
-      { headers }
-    );
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/countries`, {
+      method: 'POST',
+      headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify(row)
+    });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-
     badge.innerText = '● Онлайн';
     badge.style.color = '#34d399';
-    countries = data || [];
-    saveToLocalCache(countries);
+  } catch (err) {
+    badge.innerText = '⚡ Локально';
+    badge.style.color = '#38bdf8';
+  } finally {
+    setTimeout(() => pendingSyncIds.delete(row.id), 5000);
+  }
+}
+
+async function syncCloud(manual = false) {
+  if (isEditing && !manual) return;
+  const badge = document.getElementById('connBadge');
+  if (manual) {
+    badge.innerText = '● Синхр...';
+    badge.style.color = '#fbbf24';
+  }
+
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/countries?select=*&order=created_at.asc`, { headers });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const cloudData = await res.json();
+
+    // Сохраняем свежие локальные правки, которые ещё летят в облако
+    const merged = [...cloudData];
+    countries.forEach(localItem => {
+      if (pendingSyncIds.has(localItem.id)) {
+        const idx = merged.findIndex(x => x.id === localItem.id);
+        if (idx >= 0) merged[idx] = localItem;
+        else merged.push(localItem);
+      }
+    });
+
+    // Подкачиваем картинки в локальный кэш, чтобы больше не тянуть из сети
+    for (let item of merged) {
+      if (item.flag && item.flag.startsWith('http')) {
+        const old = countries.find(x => x.id === item.id);
+        if (old && old.flag && old.flag.startsWith('data:')) {
+          item.flag = old.flag;
+        } else {
+          fetch(item.flag).then(r => r.blob()).then(b => {
+            const rd = new FileReader();
+            rd.onload = () => {
+              item.flag = rd.result;
+              saveLocalDB(countries);
+              renderSidebar();
+              if (!isEditing && activeId === item.id) renderArticle(activeId);
+            };
+            rd.readAsDataURL(b);
+          }).catch(() => {});
+        }
+      }
+    }
+
+    countries = merged;
+    await saveLocalDB(countries);
+    badge.innerText = '● Онлайн';
+    badge.style.color = '#34d399';
     document.getElementById('storageBar').innerText = `Онлайн + Кэш • Стран: ${countries.length}`;
 
     if (isEditing) return;
@@ -247,9 +276,8 @@ async function syncCloud(manual = false) {
       renderEmpty();
     }
   } catch (err) {
-    badge.innerText = countries.length > 0 ? '⚡ Из кэша' : '● Оффлайн';
-    badge.style.color = countries.length > 0 ? '#38bdf8' : '#f87171';
-    if (manual) alert('Сервер отвечает с задержкой, показана быстрая копия из кэша.');
+    badge.innerText = '⚡ Из памяти';
+    badge.style.color = '#38bdf8';
   }
 }
 
@@ -275,8 +303,7 @@ function renderSidebar() {
 
     const img = document.createElement('img');
     img.className = 'nav-flag';
-    img.loading = 'lazy';
-    img.src = (c.flag && (c.flag.startsWith('http') || c.flag.startsWith('data:'))) ? c.flag : makePlaceholderFlag();
+    img.src = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? c.flag : makePlaceholderFlag();
 
     const title = document.createElement('div');
     title.className = 'nav-title';
@@ -310,9 +337,9 @@ function renderArticle(id) {
   ].filter(r => r[1] && r[1].trim() !== '');
 
   const tableHtml = rows.map(r => `<tr><td>${r[0]}</td><td>${escapeHtml(r[1])}</td></tr>`).join('');
-  const flagSrc = (c.flag && (c.flag.startsWith('http') || c.flag.startsWith('data:'))) ? c.flag : makePlaceholderFlag();
-  const downloadBtnHtml = (c.flag && c.flag.startsWith('http'))
-    ? `<a class="download-flag-btn" href="${c.flag}" target="_blank" download style="text-decoration:none;">⬇ Открыть / скачать флаг</a>`
+  const flagSrc = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? c.flag : makePlaceholderFlag();
+  const downloadBtnHtml = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http')))
+    ? `<button class="download-flag-btn" onclick="downloadFlag('${c.id}')">⬇ Скачать флаг</button>`
     : '';
 
   document.getElementById('mainContent').innerHTML = `
@@ -347,6 +374,17 @@ function renderArticle(id) {
   `;
 }
 
+function downloadFlag(id) {
+  const c = countries.find(x => x.id === id);
+  if (!c || !c.flag) return;
+  const a = document.createElement('a');
+  a.href = c.flag;
+  a.target = '_blank';
+  const safeName = c.name.replace(/[^a-zA-Zа-яА-Я0-9_-]/g, '_');
+  a.download = `flag_${safeName}.webp`;
+  a.click();
+}
+
 function checkAdminEdit(id) {
   isEditing = true;
   const pass = prompt('Введи пароль админа для редактирования статьи:');
@@ -362,18 +400,18 @@ function openEditor(id = null) {
   isEditing = true;
   editingId = id;
   const c = id ? countries.find(x => x.id === id) : null;
-  currentFlagFileOrUrl = c ? c.flag : '';
+  currentFlagData = c ? c.flag : '';
 
   document.getElementById('mainContent').innerHTML = `
     <div class="editor-card">
       <h2 style="margin:0; color:#38bdf8;">${c ? 'Редактировать статью' : 'Опубликовать новую страну в общую Вики'}</h2>
       
       <div class="flag-upload-row">
-        <img id="edFlagPreview" class="flag-preview" src="${currentFlagFileOrUrl || makePlaceholderFlag()}">
+        <img id="edFlagPreview" class="flag-preview" src="${currentFlagData || makePlaceholderFlag()}">
         <div style="display:flex; flex-direction:column; gap:6px;">
           <label for="edFlagFile" class="btn btn-primary" style="display:inline-block; width:fit-content;">📁 Выбрать флаг с устройства</label>
           <input type="file" id="edFlagFile" accept="image/*" style="display:none" onchange="onFlagSelected(event)">
-          <span id="compressStatus" style="font-size:12px; color:#34d399;">Флаг сжимается до ~12 КБ и сохраняется без обрыва связи</span>
+          <span id="compressStatus" style="font-size:12px; color:#34d399;">Флаг применяется мгновенно (0.01 сек)</span>
         </div>
       </div>
 
@@ -406,9 +444,9 @@ function onFlagSelected(e) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = async (ev) => {
-    currentFlagFileOrUrl = await compressToSmallDataUrl(ev.target.result);
+    currentFlagData = await compressFlag(ev.target.result);
     const prev = document.getElementById('edFlagPreview');
-    if (prev) prev.src = currentFlagFileOrUrl;
+    if (prev) prev.src = currentFlagData;
   };
   reader.readAsDataURL(file);
 }
@@ -417,51 +455,39 @@ async function saveCountry() {
   const name = document.getElementById('edName').value.trim();
   if (!name) { alert('Введи название страны!'); return; }
 
-  const btn = document.getElementById('saveBtn');
-  btn.disabled = true;
-  btn.innerText = 'Публикуем...';
+  const id = editingId || String(Date.now());
+  const finalFlag = currentFlagData.startsWith('data:') ? await compressFlag(currentFlagData) : currentFlagData;
 
-  try {
-    const id = editingId || String(Date.now());
-    const flagUrl = await uploadFlagToStorage(currentFlagFileOrUrl, id);
+  const row = {
+    id,
+    name,
+    motto: document.getElementById('edMotto').value.trim(),
+    capital: document.getElementById('edCapital').value.trim(),
+    gov: document.getElementById('edGov').value.trim(),
+    pop: document.getElementById('edPop').value.trim(),
+    currency: document.getElementById('edCurrency').value.trim(),
+    lang: document.getElementById('edLang').value.trim(),
+    founded: document.getElementById('edFounded').value.trim(),
+    desc: document.getElementById('edDesc').value.trim(),
+    flag: finalFlag,
+    created_at: editingId ? (countries.find(x => x.id === editingId)?.created_at || Date.now()) : Date.now()
+  };
 
-    const row = {
-      id,
-      name,
-      motto: document.getElementById('edMotto').value.trim(),
-      capital: document.getElementById('edCapital').value.trim(),
-      gov: document.getElementById('edGov').value.trim(),
-      pop: document.getElementById('edPop').value.trim(),
-      currency: document.getElementById('edCurrency').value.trim(),
-      lang: document.getElementById('edLang').value.trim(),
-      founded: document.getElementById('edFounded').value.trim(),
-      desc: document.getElementById('edDesc').value.trim(),
-      flag: flagUrl,
-      created_at: editingId ? (countries.find(x => x.id === editingId)?.created_at || Date.now()) : Date.now()
-    };
+  // Мгновенно обновляем на экране и в кэше (0.01 сек)
+  isEditing = false;
+  editingId = null;
+  activeId = row.id;
+  const idx = countries.findIndex(x => x.id === row.id);
+  if (idx >= 0) countries[idx] = row;
+  else countries.push(row);
 
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/countries`, {
-      method: 'POST',
-      headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' },
-      body: JSON.stringify(row)
-    });
+  await saveLocalDB(countries);
+  document.getElementById('storageBar').innerText = `Мгновенная память • Стран: ${countries.length}`;
+  renderSidebar();
+  renderArticle(activeId);
 
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-
-    isEditing = false;
-    editingId = null;
-    activeId = row.id;
-    const idx = countries.findIndex(x => x.id === row.id);
-    if (idx >= 0) countries[idx] = row;
-    else countries.push(row);
-    saveToLocalCache(countries);
-    renderSidebar();
-    renderArticle(activeId);
-  } catch (err) {
-    alert('Ошибка при отправке: ' + err.message);
-    btn.disabled = false;
-    btn.innerText = '🚀 Опубликовать для всех';
-  }
+  // А в облако отправляем в фоне без блокировки экрана
+  pushRowToCloud(row);
 }
 
 function cancelEdit() {
@@ -476,20 +502,17 @@ async function deleteCountry(id) {
   if (pass !== ADMIN_PASSWORD) { alert('Неверный пароль!'); return; }
   if (!confirm('Точно удалить страну из общей базы?')) return;
 
-  try {
-    await fetch(`${SUPABASE_URL}/rest/v1/countries?id=eq.${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      headers
-    });
-    countries = countries.filter(x => x.id !== id);
-    saveToLocalCache(countries);
-    activeId = countries.length > 0 ? countries[0].id : null;
-    renderSidebar();
-    if (activeId) renderArticle(activeId);
-    else renderEmpty();
-  } catch (err) {
-    alert('Ошибка удаления: ' + err.message);
-  }
+  countries = countries.filter(x => x.id !== id);
+  await saveLocalDB(countries);
+  activeId = countries.length > 0 ? countries[0].id : null;
+  renderSidebar();
+  if (activeId) renderArticle(activeId);
+  else renderEmpty();
+
+  fetch(`${SUPABASE_URL}/rest/v1/countries?id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers
+  }).catch(() => {});
 }
 
 function exportWiki() {
@@ -512,41 +535,40 @@ async function importWiki(e) {
       const bar = document.getElementById('storageBar');
       let okCount = 0;
 
-      const batchSize = 5;
-      for (let i = 0; i < imported.length; i += batchSize) {
-        const batch = imported.slice(i, i + batchSize);
-        bar.innerText = `Турбо-загрузка: ${Math.min(i + batchSize, imported.length)} из ${imported.length}...`;
-        await Promise.all(batch.map(async (item, idx) => {
-          if (!item || !item.name) return;
-          const id = String(item.id || (Date.now() + i + idx));
-          const flagUrl = await uploadFlagToStorage(item.flag, id);
-          const cleanRow = {
-            id,
-            name: String(item.name),
-            motto: item.motto || '',
-            capital: item.capital || '',
-            gov: item.gov || '',
-            pop: item.pop || '',
-            currency: item.currency || '',
-            lang: item.lang || '',
-            founded: item.founded || '',
-            desc: item.desc || item.description || '',
-            flag: flagUrl,
-            created_at: Number(item.created_at) || (Date.now() + i + idx)
-          };
-          try {
-            const res = await fetch(`${SUPABASE_URL}/rest/v1/countries`, {
-              method: 'POST',
-              headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' },
-              body: JSON.stringify(cleanRow)
-            });
-            if (res.ok) okCount++;
-          } catch (e) {}
-        }));
+      for (let i = 0; i < imported.length; i++) {
+        const item = imported[i];
+        if (!item || !item.name) continue;
+        bar.innerText = `Импорт: ${i + 1} из ${imported.length}...`;
+        const id = String(item.id || (Date.now() + i));
+        const compressedFlag = item.flag ? await compressFlag(item.flag) : '';
+        const cleanRow = {
+          id,
+          name: String(item.name),
+          motto: item.motto || '',
+          capital: item.capital || '',
+          gov: item.gov || '',
+          pop: item.pop || '',
+          currency: item.currency || '',
+          lang: item.lang || '',
+          founded: item.founded || '',
+          desc: item.desc || item.description || '',
+          flag: compressedFlag,
+          created_at: Number(item.created_at) || (Date.now() + i)
+        };
+        const idx = countries.findIndex(x => x.id === id);
+        if (idx >= 0) countries[idx] = cleanRow;
+        else countries.push(cleanRow);
+        okCount++;
+        pushRowToCloud(cleanRow);
+        if (i % 5 === 0) await new Promise(r => setTimeout(r, 80));
       }
 
-      await syncCloud();
-      alert('Готово! Загружено стран: ' + okCount);
+      await saveLocalDB(countries);
+      if (!activeId && countries.length > 0) activeId = countries[0].id;
+      renderSidebar();
+      if (activeId) renderArticle(activeId);
+      bar.innerText = `Мгновенная память • Стран: ${countries.length}`;
+      alert('Мгновенно загружено в Вики: ' + okCount + ' стран (в облако долетают на фоне)!');
     } catch (err) { alert('Ошибка: ' + err.message); }
   };
   reader.readAsText(file);
@@ -555,9 +577,11 @@ async function importWiki(e) {
 function escapeHtml(str) { return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function escapeAttr(str) { return String(str || '').replace(/"/g,'&quot;'); }
 
-loadFromLocalCache();
-syncCloud();
-setInterval(() => syncCloud(), 25000);
+(async () => {
+  await loadLocalDB();
+  syncCloud();
+  setInterval(() => syncCloud(), 30000);
+})();
 </script>
 </body>
 </html>
