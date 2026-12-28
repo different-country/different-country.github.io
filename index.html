@@ -75,7 +75,7 @@
 <div class="sidebar">
   <div class="logo">
     <span>🌐 Вики Мира</span>
-    <span class="live-badge" id="connBadge">● Загрузка...</span>
+    <span class="live-badge" id="connBadge">⚡ Кэш</span>
   </div>
   <input type="text" class="search-box" id="searchInput" placeholder="🔍 Поиск страны..." oninput="renderSidebar()">
   <button class="btn btn-primary" onclick="openEditor()">+ Добавить свою страну</button>
@@ -83,9 +83,9 @@
   <div class="country-list" id="countryList"></div>
 
   <div class="bottom-tools">
-    <div class="storage-bar" id="storageBar">Общая база онлайн • Стран: 0</div>
+    <div class="storage-bar" id="storageBar">Загрузка...</div>
     <div class="bottom-row">
-      <button class="btn btn-gray" onclick="fetchAll()">🔄 Обновить</button>
+      <button class="btn btn-gray" onclick="syncCloud(true)">🔄 Обновить</button>
       <button class="btn btn-green" onclick="exportWiki()">⬇ Бэкап JSON</button>
       <button class="btn btn-gray" onclick="document.getElementById('importFile').click()">⬆ Залить JSON</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importWiki(event)">
@@ -94,44 +94,60 @@
 </div>
 
 <div class="content" id="mainContent">
-  <div class="empty-state"><h2>Подключаемся к облаку...</h2></div>
+  <div class="empty-state"><h2>Загрузка...</h2></div>
 </div>
 
 <script>
 const SUPABASE_URL = 'https://' + 'kwqolggdddcjnkvxehaz' + '.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_P8UMXJPrZHDgzdg1Io3lzw_MS6hksS4';
 const ADMIN_PASSWORD = '1234';
+const CACHE_KEY = 'world_wiki_fast_cache_v1';
 
-let sb = null;
 let countries = [];
 let activeId = null;
 let editingId = null;
 let currentFlagFileOrUrl = '';
 
-function loadSdkAndStart() {
-  const s1 = document.createElement('script');
-  s1.src = 'https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-  s1.onload = startApp;
-  s1.onerror = () => {
-    const s2 = document.createElement('script');
-    s2.src = 'https://unpkg.' + 'com/@supabase/supabase-js@2/dist/umd/supabase.js';
-    s2.onload = startApp;
-    document.head.appendChild(s2);
-  };
-  document.head.appendChild(s1);
+const headers = {
+  'apikey': SUPABASE_KEY,
+  'Authorization': 'Bearer ' + SUPABASE_KEY,
+  'Content-Type': 'application/json'
+};
+
+function loadFromLocalCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      countries = parsed;
+      activeId = countries[0].id;
+      document.getElementById('storageBar').innerText = `Мгновенный кэш • Стран: ${countries.length}`;
+      renderSidebar();
+      renderArticle(activeId);
+      return true;
+    }
+  } catch (e) {}
+  return false;
 }
 
-function startApp() {
-  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  fetchAll();
-  subscribeRealtime();
+function saveToLocalCache(data) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+  } catch (e) {}
 }
 
-function withTimeout(promise, ms = 7000) {
-  return Promise.race([
-    promise,
-    new Promise((_, reject) => setTimeout(() => reject(new Error('Таймаут сети (отключи zapret/VPN если включен)')), ms))
-  ]);
+async function fetchWithTimeout(url, options = {}, ms = 9000) {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), ms);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    clearTimeout(id);
+    return res;
+  } catch (err) {
+    clearTimeout(id);
+    throw err;
+  }
 }
 
 function dataUrlToBlob(dataUrl) {
@@ -160,10 +176,7 @@ function dataUrlToBlob(dataUrl) {
         resolve(null);
       }
     };
-    img.onerror = () => {
-      clearTimeout(timer);
-      resolve(null);
-    };
+    img.onerror = () => { clearTimeout(timer); resolve(null); };
     img.src = dataUrl;
   });
 }
@@ -175,21 +188,19 @@ async function uploadFlagToStorage(flagData, id) {
     const blob = await dataUrlToBlob(flagData);
     if (!blob) return '';
     const fileName = `flag_${id}_${Date.now()}_${Math.floor(Math.random()*1000)}.webp`;
-    const { error } = await withTimeout(
-      sb.storage.from('flags').upload(fileName, blob, {
-        contentType: 'image/webp',
-        upsert: true
-      }),
-      8000
-    );
-    if (error) {
-      console.warn('Storage error:', error.message);
-      return '';
-    }
-    const { data } = sb.storage.from('flags').getPublicUrl(fileName);
-    return data.publicUrl;
+    const res = await fetchWithTimeout(`${SUPABASE_URL}/storage/v1/object/flags/${fileName}`, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+        'Content-Type': 'image/webp',
+        'x-upsert': 'true'
+      },
+      body: blob
+    }, 9000);
+    if (!res.ok) return '';
+    return `${SUPABASE_URL}/storage/v1/object/public/flags/${fileName}`;
   } catch (e) {
-    console.warn('Upload failed:', e.message);
     return '';
   }
 }
@@ -204,50 +215,41 @@ function makePlaceholderFlag() {
   return c.toDataURL();
 }
 
-async function fetchAll() {
-  if (!sb) return;
+async function syncCloud(manual = false) {
   const badge = document.getElementById('connBadge');
-  badge.innerText = '● Синхронизация...';
+  badge.innerText = '● Обновление...';
+  badge.style.color = '#fbbf24';
 
   try {
-    const { data, error } = await withTimeout(
-      sb.from('countries')
-        .select('id, name, motto, capital, gov, pop, currency, lang, founded, desc, flag, created_at')
-        .order('created_at', { ascending: true }),
-      8000
+    const res = await fetchWithTimeout(
+      `${SUPABASE_URL}/rest/v1/countries?select=*&order=created_at.asc`,
+      { headers },
+      10000
     );
-
-    if (error) throw error;
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
 
     badge.innerText = '● Онлайн';
     badge.style.color = '#34d399';
     countries = data || [];
-    document.getElementById('storageBar').innerText = `Общая база онлайн • Стран: ${countries.length}`;
+    saveToLocalCache(countries);
+    document.getElementById('storageBar').innerText = `Онлайн + Кэш • Стран: ${countries.length}`;
 
     if (countries.length > 0) {
       if (!activeId || !countries.some(c => c.id === activeId)) {
         activeId = countries[0].id;
       }
       renderSidebar();
-      renderArticle(activeId);
+      if (!editingId) renderArticle(activeId);
     } else {
       renderSidebar();
       renderEmpty();
     }
   } catch (err) {
-    badge.innerText = '● Сбой сети';
-    badge.style.color = '#f87171';
-    console.error(err);
+    badge.innerText = countries.length > 0 ? '⚡ Из кэша' : '● Оффлайн';
+    badge.style.color = countries.length > 0 ? '#38bdf8' : '#f87171';
+    if (manual) alert('Сервер отвечает медленно (если включен zapret — выключи на минуту). Сейчас показана быстрая копия из кэша!');
   }
-}
-
-function subscribeRealtime() {
-  if (!sb) return;
-  sb.channel('public:countries')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'countries' }, () => {
-      fetchAll();
-    })
-    .subscribe();
 }
 
 function renderSidebar() {
@@ -358,7 +360,7 @@ function openEditor(id = null) {
         <div style="display:flex; flex-direction:column; gap:6px;">
           <label for="edFlagFile" class="btn btn-primary" style="display:inline-block; width:fit-content;">📁 Выбрать флаг с устройства</label>
           <input type="file" id="edFlagFile" accept="image/*" style="display:none" onchange="onFlagSelected(event)">
-          <span id="compressStatus" style="font-size:12px; color:#34d399;">Флаг автоматически сжимается до ~20 КБ для мгновенной загрузки</span>
+          <span id="compressStatus" style="font-size:12px; color:#34d399;">Флаг сжимается до ~20 КБ и мгновенно сохраняется в кэш</span>
         </div>
       </div>
 
@@ -403,7 +405,7 @@ async function saveCountry() {
 
   const btn = document.getElementById('saveBtn');
   btn.disabled = true;
-  btn.innerText = 'Сжимаем и грузим...';
+  btn.innerText = 'Сохраняем...';
 
   try {
     const id = editingId || String(Date.now());
@@ -424,19 +426,32 @@ async function saveCountry() {
       created_at: editingId ? (countries.find(x => x.id === editingId)?.created_at || Date.now()) : Date.now()
     };
 
-    const { error } = await withTimeout(sb.from('countries').upsert(row), 8000);
-    if (error) throw error;
+    const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/countries`, {
+      method: 'POST',
+      headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify(row)
+    }, 9000);
 
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    editingId = null;
     activeId = row.id;
-    await fetchAll();
+    const idx = countries.findIndex(x => x.id === row.id);
+    if (idx >= 0) countries[idx] = row;
+    else countries.push(row);
+    saveToLocalCache(countries);
+    renderSidebar();
+    renderArticle(activeId);
+    syncCloud();
   } catch (err) {
-    alert('Не удалось сохранить (если включен zapret или VPN — выключи на минуту и нажми ещё раз): ' + err.message);
+    alert('Не удалось отправить в облако (отключи zapret/VPN если включен): ' + err.message);
     btn.disabled = false;
     btn.innerText = '🚀 Опубликовать для всех';
   }
 }
 
 function cancelEdit() {
+  editingId = null;
   if (activeId) renderArticle(activeId);
   else renderEmpty();
 }
@@ -446,11 +461,20 @@ async function deleteCountry(id) {
   if (pass !== ADMIN_PASSWORD) { alert('Неверный пароль!'); return; }
   if (!confirm('Точно удалить страну из общей базы?')) return;
 
-  const { error } = await sb.from('countries').delete().eq('id', id);
-  if (error) { alert('Ошибка удаления: ' + error.message); return; }
-
-  if (activeId === id) activeId = null;
-  await fetchAll();
+  try {
+    await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/countries?id=eq.${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers
+    }, 8000);
+    countries = countries.filter(x => x.id !== id);
+    saveToLocalCache(countries);
+    activeId = countries.length > 0 ? countries[0].id : null;
+    renderSidebar();
+    if (activeId) renderArticle(activeId);
+    else renderEmpty();
+  } catch (err) {
+    alert('Ошибка удаления: ' + err.message);
+  }
 }
 
 function exportWiki() {
@@ -476,7 +500,7 @@ async function importWiki(e) {
       const batchSize = 5;
       for (let i = 0; i < imported.length; i += batchSize) {
         const batch = imported.slice(i, i + batchSize);
-        bar.innerText = `Быстрая загрузка: ${Math.min(i + batchSize, imported.length)} из ${imported.length}...`;
+        bar.innerText = `Турбо-загрузка: ${Math.min(i + batchSize, imported.length)} из ${imported.length}...`;
         await Promise.all(batch.map(async (item, idx) => {
           if (!item || !item.name) return;
           const id = String(item.id || (Date.now() + i + idx));
@@ -495,12 +519,18 @@ async function importWiki(e) {
             flag: flagUrl,
             created_at: Number(item.created_at) || (Date.now() + i + idx)
           };
-          const { error } = await withTimeout(sb.from('countries').upsert(cleanRow), 8000).catch(() => ({ error: true }));
-          if (!error) okCount++;
+          try {
+            const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/countries`, {
+              method: 'POST',
+              headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' },
+              body: JSON.stringify(cleanRow)
+            }, 8000);
+            if (res.ok) okCount++;
+          } catch (e) {}
         }));
       }
 
-      await fetchAll();
+      await syncCloud();
       alert('Готово! Загружено стран: ' + okCount);
     } catch (err) { alert('Ошибка: ' + err.message); }
   };
@@ -510,7 +540,10 @@ async function importWiki(e) {
 function escapeHtml(str) { return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function escapeAttr(str) { return String(str || '').replace(/"/g,'&quot;'); }
 
-loadSdkAndStart();
+// Сначала мгновенно рисуем из кэша браузера (0.05 сек), затем обновляем в фоне!
+loadFromLocalCache();
+syncCloud();
+setInterval(() => syncCloud(), 20000);
 </script>
 </body>
 </html>
