@@ -103,8 +103,10 @@ const SUPABASE_KEY = 'sb_publishable_P8UMXJPrZHDgzdg1Io3lzw_MS6hksS4';
 const ADMIN_PASSWORD = '1234';
 const CACHE_KEY = 'world_wiki_fast_cache_v1';
 
+let sb = null;
 let countries = [];
 let activeId = null;
+let isEditing = false;
 let editingId = null;
 let currentFlagFileOrUrl = '';
 
@@ -137,7 +139,7 @@ function saveToLocalCache(data) {
   } catch (e) {}
 }
 
-async function fetchWithTimeout(url, options = {}, ms = 9000) {
+async function fetchWithTimeout(url, options = {}, ms = 10000) {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), ms);
   try {
@@ -150,43 +152,54 @@ async function fetchWithTimeout(url, options = {}, ms = 9000) {
   }
 }
 
-function dataUrlToBlob(dataUrl) {
+function compressToSmallDataUrl(dataUrl) {
   return new Promise((resolve) => {
     if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) {
-      resolve(null);
+      resolve(dataUrl || '');
       return;
     }
-    const timer = setTimeout(() => resolve(null), 4000);
     const img = new Image();
     img.onload = () => {
       try {
-        const w = Math.min(360, img.width || 300);
+        const w = Math.min(340, img.width || 300);
         const h = Math.round((img.height || 180) * (w / (img.width || 300)));
         const canvas = document.createElement('canvas');
         canvas.width = w; canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, w, h);
         ctx.drawImage(img, 0, 0, w, h);
-        canvas.toBlob((blob) => {
-          clearTimeout(timer);
-          resolve(blob);
-        }, 'image/webp', 0.68);
+        resolve(canvas.toDataURL('image/webp', 0.65));
       } catch (e) {
-        clearTimeout(timer);
-        resolve(null);
+        resolve(dataUrl);
       }
     };
-    img.onerror = () => { clearTimeout(timer); resolve(null); };
+    img.onerror = () => resolve(dataUrl);
     img.src = dataUrl;
   });
+}
+
+function dataUrlToBlob(smallDataUrl) {
+  try {
+    const arr = smallDataUrl.split(',');
+    const mime = arr[0].match(/:(.*?);/)[1];
+    const bstr = atob(arr[1]);
+    let n = bstr.length;
+    const u8arr = new Uint8Array(n);
+    while (n--) u8arr[n] = bstr.charCodeAt(n);
+    return new Blob([u8arr], { type: mime });
+  } catch (e) {
+    return null;
+  }
 }
 
 async function uploadFlagToStorage(flagData, id) {
   if (!flagData || typeof flagData !== 'string') return '';
   if (flagData.startsWith('http')) return flagData;
+  const smallDataUrl = await compressToSmallDataUrl(flagData);
+  const blob = dataUrlToBlob(smallDataUrl);
+  if (!blob) return smallDataUrl;
+
   try {
-    const blob = await dataUrlToBlob(flagData);
-    if (!blob) return '';
     const fileName = `flag_${id}_${Date.now()}_${Math.floor(Math.random()*1000)}.webp`;
     const res = await fetchWithTimeout(`${SUPABASE_URL}/storage/v1/object/flags/${fileName}`, {
       method: 'POST',
@@ -198,10 +211,10 @@ async function uploadFlagToStorage(flagData, id) {
       },
       body: blob
     }, 9000);
-    if (!res.ok) return '';
+    if (!res.ok) return smallDataUrl;
     return `${SUPABASE_URL}/storage/v1/object/public/flags/${fileName}`;
   } catch (e) {
-    return '';
+    return smallDataUrl;
   }
 }
 
@@ -216,6 +229,7 @@ function makePlaceholderFlag() {
 }
 
 async function syncCloud(manual = false) {
+  if (isEditing && !manual) return;
   const badge = document.getElementById('connBadge');
   badge.innerText = '● Обновление...';
   badge.style.color = '#fbbf24';
@@ -235,12 +249,14 @@ async function syncCloud(manual = false) {
     saveToLocalCache(countries);
     document.getElementById('storageBar').innerText = `Онлайн + Кэш • Стран: ${countries.length}`;
 
+    if (isEditing) return;
+
     if (countries.length > 0) {
       if (!activeId || !countries.some(c => c.id === activeId)) {
         activeId = countries[0].id;
       }
       renderSidebar();
-      if (!editingId) renderArticle(activeId);
+      renderArticle(activeId);
     } else {
       renderSidebar();
       renderEmpty();
@@ -264,12 +280,18 @@ function renderSidebar() {
   filtered.forEach(c => {
     const item = document.createElement('div');
     item.className = 'nav-item' + (c.id === activeId ? ' active' : '');
-    item.onclick = () => { activeId = c.id; renderSidebar(); renderArticle(c.id); };
+    item.onclick = () => {
+      isEditing = false;
+      editingId = null;
+      activeId = c.id;
+      renderSidebar();
+      renderArticle(c.id);
+    };
 
     const img = document.createElement('img');
     img.className = 'nav-flag';
     img.loading = 'lazy';
-    img.src = (c.flag && c.flag.startsWith('http')) ? c.flag : makePlaceholderFlag();
+    img.src = (c.flag && (c.flag.startsWith('http') || c.flag.startsWith('data:'))) ? c.flag : makePlaceholderFlag();
 
     const title = document.createElement('div');
     title.className = 'nav-title';
@@ -341,12 +363,18 @@ function renderArticle(id) {
 }
 
 function checkAdminEdit(id) {
+  isEditing = true;
   const pass = prompt('Введи пароль админа для редактирования статьи:');
-  if (pass !== ADMIN_PASSWORD) { alert('Неверный пароль!'); return; }
+  if (pass !== ADMIN_PASSWORD) {
+    isEditing = false;
+    alert('Неверный пароль!');
+    return;
+  }
   openEditor(id);
 }
 
 function openEditor(id = null) {
+  isEditing = true;
   editingId = id;
   const c = id ? countries.find(x => x.id === id) : null;
   currentFlagFileOrUrl = c ? c.flag : '';
@@ -360,7 +388,7 @@ function openEditor(id = null) {
         <div style="display:flex; flex-direction:column; gap:6px;">
           <label for="edFlagFile" class="btn btn-primary" style="display:inline-block; width:fit-content;">📁 Выбрать флаг с устройства</label>
           <input type="file" id="edFlagFile" accept="image/*" style="display:none" onchange="onFlagSelected(event)">
-          <span id="compressStatus" style="font-size:12px; color:#34d399;">Флаг сжимается до ~20 КБ и мгновенно сохраняется в кэш</span>
+          <span id="compressStatus" style="font-size:12px; color:#34d399;">Флаг автоматически сжимается и сохраняется без вылетов</span>
         </div>
       </div>
 
@@ -392,9 +420,10 @@ function onFlagSelected(e) {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = (ev) => {
-    currentFlagFileOrUrl = ev.target.result;
-    document.getElementById('edFlagPreview').src = currentFlagFileOrUrl;
+  reader.onload = async (ev) => {
+    currentFlagFileOrUrl = await compressToSmallDataUrl(ev.target.result);
+    const prev = document.getElementById('edFlagPreview');
+    if (prev) prev.src = currentFlagFileOrUrl;
   };
   reader.readAsDataURL(file);
 }
@@ -405,7 +434,7 @@ async function saveCountry() {
 
   const btn = document.getElementById('saveBtn');
   btn.disabled = true;
-  btn.innerText = 'Сохраняем...';
+  btn.innerText = 'Публикуем...';
 
   try {
     const id = editingId || String(Date.now());
@@ -430,10 +459,11 @@ async function saveCountry() {
       method: 'POST',
       headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' },
       body: JSON.stringify(row)
-    }, 9000);
+    }, 10000);
 
     if (!res.ok) throw new Error('HTTP ' + res.status);
 
+    isEditing = false;
     editingId = null;
     activeId = row.id;
     const idx = countries.findIndex(x => x.id === row.id);
@@ -442,15 +472,15 @@ async function saveCountry() {
     saveToLocalCache(countries);
     renderSidebar();
     renderArticle(activeId);
-    syncCloud();
   } catch (err) {
-    alert('Не удалось отправить в облако (отключи zapret/VPN если включен): ' + err.message);
+    alert('Не удалось сохранить в облако (если включен zapret — выключи на минуту и нажми ещё раз): ' + err.message);
     btn.disabled = false;
     btn.innerText = '🚀 Опубликовать для всех';
   }
 }
 
 function cancelEdit() {
+  isEditing = false;
   editingId = null;
   if (activeId) renderArticle(activeId);
   else renderEmpty();
@@ -540,7 +570,6 @@ async function importWiki(e) {
 function escapeHtml(str) { return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function escapeAttr(str) { return String(str || '').replace(/"/g,'&quot;'); }
 
-// Сначала мгновенно рисуем из кэша браузера (0.05 сек), затем обновляем в фоне!
 loadFromLocalCache();
 syncCloud();
 setInterval(() => syncCloud(), 20000);
