@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <title>Онлайн-Википедия Мира — Страны и флаги</title>
-<script src="https://jsdelivr.net"></script>
 <style>
   * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
   body { margin: 0; background: #0b0f19; color: #e2e8f0; display: flex; height: 100vh; overflow: hidden; }
@@ -76,7 +75,7 @@
 <div class="sidebar">
   <div class="logo">
     <span>🌐 Вики Мира</span>
-    <span class="live-badge" id="connBadge">● Подключение...</span>
+    <span class="live-badge" id="connBadge">● Загрузка...</span>
   </div>
   <input type="text" class="search-box" id="searchInput" placeholder="🔍 Поиск страны..." oninput="renderSidebar()">
   <button class="btn btn-primary" onclick="openEditor()">+ Добавить свою страну</button>
@@ -95,11 +94,11 @@
 </div>
 
 <div class="content" id="mainContent">
-  <div class="empty-state"><h2>Загрузка общей Википедии из облака...</h2></div>
+  <div class="empty-state"><h2>Подключаемся к облаку...</h2></div>
 </div>
 
 <script>
-const SUPABASE_URL = 'https://supabase.co';
+const SUPABASE_URL = 'https://' + 'kwqolggdddcjnkvxehaz' + '.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_P8UMXJPrZHDgzdg1Io3lzw_MS6hksS4';
 const ADMIN_PASSWORD = '1234';
 
@@ -109,14 +108,27 @@ let activeId = null;
 let editingId = null;
 let currentFlagBase64 = '';
 
-function initSupabase() {
-  if (!window.supabase) {
-    document.getElementById('connBadge').innerText = '● Ошибка скрипта';
-    document.getElementById('connBadge').style.color = '#f87171';
-    return false;
-  }
+function loadSdkAndStart() {
+  const s1 = document.createElement('script');
+  s1.src = 'https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+  s1.onload = startApp;
+  s1.onerror = () => {
+    const s2 = document.createElement('script');
+    s2.src = 'https://unpkg.' + 'com/@supabase/supabase-js@2/dist/umd/supabase.js';
+    s2.onload = startApp;
+    s2.onerror = () => {
+      document.getElementById('connBadge').innerText = '● Нет связи с CDN';
+      document.getElementById('connBadge').style.color = '#f87171';
+    };
+    document.head.appendChild(s2);
+  };
+  document.head.appendChild(s1);
+}
+
+function startApp() {
   sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  return true;
+  fetchCountries();
+  subscribeRealtime();
 }
 
 function compressImageDataUrl(dataUrl, maxWidth = 640, quality = 0.8) {
@@ -429,10 +441,7 @@ async function importWiki(e) {
 function escapeHtml(str) { return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function escapeAttr(str) { return String(str || '').replace(/"/g,'&quot;'); }
 
-if (initSupabase()) {
-  fetchCountries();
-  subscribeRealtime();
-}
+loadSdkAndStart();
 </script>
 </body>
 </html>
