@@ -103,7 +103,6 @@ const SUPABASE_KEY = 'sb_publishable_P8UMXJPrZHDgzdg1Io3lzw_MS6hksS4';
 const ADMIN_PASSWORD = '1234';
 const CACHE_KEY = 'world_wiki_fast_cache_v1';
 
-let sb = null;
 let countries = [];
 let activeId = null;
 let isEditing = false;
@@ -139,19 +138,6 @@ function saveToLocalCache(data) {
   } catch (e) {}
 }
 
-async function fetchWithTimeout(url, options = {}, ms = 10000) {
-  const controller = new AbortController();
-  const id = setTimeout(() => controller.abort(), ms);
-  try {
-    const res = await fetch(url, { ...options, signal: controller.signal });
-    clearTimeout(id);
-    return res;
-  } catch (err) {
-    clearTimeout(id);
-    throw err;
-  }
-}
-
 function compressToSmallDataUrl(dataUrl) {
   return new Promise((resolve) => {
     if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) {
@@ -161,14 +147,14 @@ function compressToSmallDataUrl(dataUrl) {
     const img = new Image();
     img.onload = () => {
       try {
-        const w = Math.min(340, img.width || 300);
-        const h = Math.round((img.height || 180) * (w / (img.width || 300)));
+        const w = Math.min(280, img.width || 280);
+        const h = Math.round((img.height || 170) * (w / (img.width || 280)));
         const canvas = document.createElement('canvas');
         canvas.width = w; canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, w, h);
         ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/webp', 0.65));
+        resolve(canvas.toDataURL('image/webp', 0.62));
       } catch (e) {
         resolve(dataUrl);
       }
@@ -201,7 +187,7 @@ async function uploadFlagToStorage(flagData, id) {
 
   try {
     const fileName = `flag_${id}_${Date.now()}_${Math.floor(Math.random()*1000)}.webp`;
-    const res = await fetchWithTimeout(`${SUPABASE_URL}/storage/v1/object/flags/${fileName}`, {
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/flags/${fileName}`, {
       method: 'POST',
       headers: {
         'apikey': SUPABASE_KEY,
@@ -210,7 +196,7 @@ async function uploadFlagToStorage(flagData, id) {
         'x-upsert': 'true'
       },
       body: blob
-    }, 9000);
+    });
     if (!res.ok) return smallDataUrl;
     return `${SUPABASE_URL}/storage/v1/object/public/flags/${fileName}`;
   } catch (e) {
@@ -235,10 +221,9 @@ async function syncCloud(manual = false) {
   badge.style.color = '#fbbf24';
 
   try {
-    const res = await fetchWithTimeout(
+    const res = await fetch(
       `${SUPABASE_URL}/rest/v1/countries?select=*&order=created_at.asc`,
-      { headers },
-      10000
+      { headers }
     );
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
@@ -264,7 +249,7 @@ async function syncCloud(manual = false) {
   } catch (err) {
     badge.innerText = countries.length > 0 ? '⚡ Из кэша' : '● Оффлайн';
     badge.style.color = countries.length > 0 ? '#38bdf8' : '#f87171';
-    if (manual) alert('Сервер отвечает медленно (если включен zapret — выключи на минуту). Сейчас показана быстрая копия из кэша!');
+    if (manual) alert('Сервер отвечает с задержкой, показана быстрая копия из кэша.');
   }
 }
 
@@ -388,7 +373,7 @@ function openEditor(id = null) {
         <div style="display:flex; flex-direction:column; gap:6px;">
           <label for="edFlagFile" class="btn btn-primary" style="display:inline-block; width:fit-content;">📁 Выбрать флаг с устройства</label>
           <input type="file" id="edFlagFile" accept="image/*" style="display:none" onchange="onFlagSelected(event)">
-          <span id="compressStatus" style="font-size:12px; color:#34d399;">Флаг автоматически сжимается и сохраняется без вылетов</span>
+          <span id="compressStatus" style="font-size:12px; color:#34d399;">Флаг сжимается до ~12 КБ и сохраняется без обрыва связи</span>
         </div>
       </div>
 
@@ -455,11 +440,11 @@ async function saveCountry() {
       created_at: editingId ? (countries.find(x => x.id === editingId)?.created_at || Date.now()) : Date.now()
     };
 
-    const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/countries`, {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/countries`, {
       method: 'POST',
       headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' },
       body: JSON.stringify(row)
-    }, 10000);
+    });
 
     if (!res.ok) throw new Error('HTTP ' + res.status);
 
@@ -473,7 +458,7 @@ async function saveCountry() {
     renderSidebar();
     renderArticle(activeId);
   } catch (err) {
-    alert('Не удалось сохранить в облако (если включен zapret — выключи на минуту и нажми ещё раз): ' + err.message);
+    alert('Ошибка при отправке: ' + err.message);
     btn.disabled = false;
     btn.innerText = '🚀 Опубликовать для всех';
   }
@@ -492,10 +477,10 @@ async function deleteCountry(id) {
   if (!confirm('Точно удалить страну из общей базы?')) return;
 
   try {
-    await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/countries?id=eq.${encodeURIComponent(id)}`, {
+    await fetch(`${SUPABASE_URL}/rest/v1/countries?id=eq.${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers
-    }, 8000);
+    });
     countries = countries.filter(x => x.id !== id);
     saveToLocalCache(countries);
     activeId = countries.length > 0 ? countries[0].id : null;
@@ -550,11 +535,11 @@ async function importWiki(e) {
             created_at: Number(item.created_at) || (Date.now() + i + idx)
           };
           try {
-            const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/countries`, {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/countries`, {
               method: 'POST',
               headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' },
               body: JSON.stringify(cleanRow)
-            }, 8000);
+            });
             if (res.ok) okCount++;
           } catch (e) {}
         }));
@@ -572,7 +557,7 @@ function escapeAttr(str) { return String(str || '').replace(/"/g,'&quot;'); }
 
 loadFromLocalCache();
 syncCloud();
-setInterval(() => syncCloud(), 20000);
+setInterval(() => syncCloud(), 25000);
 </script>
 </body>
 </html>
