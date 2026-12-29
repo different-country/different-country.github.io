@@ -78,10 +78,10 @@
   .map-stage { flex:1; position:relative; overflow:hidden; cursor:grab; user-select:none; }
   .map-stage:active { cursor:grabbing; }
   #polSvg { width:100%; height:100%; display:block; }
-  .reg-poly { stroke:#475569; stroke-width:0.22; transition:filter .15s; cursor:pointer; }
+  .reg-poly { stroke:#475569; stroke-width:0.2; cursor:pointer; }
   .reg-poly.claimed { stroke:#fcd34d; stroke-width:0.35; }
-  .reg-poly:hover { filter:brightness(1.28); stroke:#ffffff; stroke-width:0.5; }
-  .country-outline { fill:none; stroke:#94a3b8; stroke-width:0.65; pointer-events:none; }
+  .reg-poly:hover { filter:brightness(1.28); stroke:#ffffff; stroke-width:0.45; }
+  .country-outline { fill:none; stroke:#94a3b8; stroke-width:0.6; pointer-events:none; }
   .map-zoom { position:absolute; bottom:16px; right:16px; display:flex; flex-direction:column; gap:5px; z-index:20; }
   .map-card { position:absolute; bottom:16px; left:16px; z-index:30; background:rgba(30,34,43,.96); border:1px solid var(--gl); border-radius:12px; padding:12px 14px; width:285px; box-shadow:0 10px 30px rgba(0,0,0,.6); display:none; }
   @media (max-width:850px) {
@@ -111,7 +111,7 @@
     <div class="map-bar">
       <button class="btn btn-gray" id="paintModeBtn" onclick="togglePaintMode()">👁 Режим просмотра</button>
       <select class="map-select" id="mapSel" style="display:none"></select>
-      <span id="mapStatus" style="font-size:12px;color:#9ca3af">Загрузка регионов мира...</span>
+      <span id="mapStatus" style="font-size:12px;color:#9ca3af">Нажми на вкладку для загрузки 4500+ регионов мира</span>
     </div>
     <div class="map-stage" id="mapStage">
       <svg id="polSvg" viewBox="0 0 1000 500"></svg>
@@ -126,6 +126,9 @@
 </div>
 <script>
 const SB_URL = 'https://' + 'kwqolggdddcjnkvxehaz' + '.supabase.co', SB_KEY = 'sb_publishable_P8UMXJPrZHDgzdg1Io3lzw_MS6hksS4', IMGBB = '525186e8ca41d68936e9c0473ba3c23a';
+const CDN_10M = 'https://jsdelivr.net' + 'nvkelso/natural-earth-vector@master/geojson/ne_10m_admin_1_states_provinces.geojson';
+const CDN_50M = 'https://jsdelivr.net' + 'nvkelso/natural-earth-vector@master/geojson/ne_50m_admin_1_states_provinces.geojson';
+const CDN_WLD = 'https://jsdelivr.net' + 'johan/world.geo.json@master/countries.geo.json';
 const PASS = '1234', FOTW_ID = '__flag_of_the_week__', PRES_ID = '__online_presence__', POL_ID = '__admin1_map_v4__';
 const SID = localStorage.getItem('wiki_sid') || ('u_' + Math.random().toString(36).slice(2, 9)); localStorage.setItem('wiki_sid', SID);
 let countries = [], regClaims = JSON.parse(localStorage.getItem('wiki_admin1_claims') || '{}'), manualFotw = localStorage.getItem('wiki_fotw_id') || '', savedNick = localStorage.getItem('wiki_nick') || '';
@@ -177,22 +180,23 @@ async function renderPoliticalMap() {
   if (cur) sel.value = cur;
 
   if (!regCache && !worldCache) {
-    document.getElementById('mapStatus').innerText = '⏳ Загружаем регионы мира с CDN...';
-    const regUrls = [
-      'https://jsdelivr.net',
-      'https://jsdelivr.net'
-    ];
-    for (const url of regUrls) {
-      try { const r = await fetch(url); if (r.ok) { const j = await r.json(); if (j?.features) { regCache = j; break; } } } catch(e){}
+    document.getElementById('mapStatus').innerText = '⏳ Загружаем все 4 500+ регионов мира с CDN (5-10 сек)...';
+    for (const url of [CDN_10M, CDN_50M]) {
+      try {
+        const r = await fetch(url);
+        if (r.ok) { const j = await r.json(); if (j?.features?.length) { regCache = j; break; } }
+      } catch(e){}
     }
-    for (const url of ['world.json?v=' + Date.now(), 'https://jsdelivr.net']) {
-      try { const r = await fetch(url); if (r.ok) { const j = await r.json(); if (j?.features) { worldCache = j; break; } } } catch(e){}
+    for (const url of ['world.json?v=' + Date.now(), CDN_WLD]) {
+      try {
+        const r = await fetch(url);
+        if (r.ok) { const j = await r.json(); if (j?.features?.length) { worldCache = j; break; } }
+      } catch(e){}
     }
     if (!regCache && !worldCache) {
       document.getElementById('mapStatus').innerText = '❌ Не удалось загрузить контуры карты';
       return;
     }
-    document.getElementById('mapStatus').innerText = paintMode ? 'Кликай по областям/штатам для захвата' : 'Приблизь карту — кликни по любой области с флагом';
   }
 
   const features = [];
@@ -214,6 +218,8 @@ async function renderPoliticalMap() {
       features.push({ rid: f.id, rname: f.properties?.name || f.id, cname: '', geom: f.geometry });
     });
   }
+
+  document.getElementById('mapStatus').innerText = 'Загружено регионов: ' + features.length + (paintMode ? ' • Кликай по областям для захвата' : ' • Приблизь колёсиком мыши');
 
   const ownerBounds = {};
   const parsedList = features.map(item => {
@@ -276,7 +282,7 @@ function onRegClick(rid, rname) {
     const cid = regClaims[rid], card = document.getElementById('mapCard');
     if (!cid) {
       card.style.display = 'block';
-      card.innerHTML = '<b style="color:#9ca3af;font-size:13px">🗺 '+esc(rname)+'</b><div style="font-size:11.5px;color:#64748b;margin-top:4px">Нейтральная территория (включи режим покраски, чтобы присоединить)</div>';
+      card.innerHTML = '<b style="color:#9ca3af;font-size:13px">🗺 '+esc(rname)+'</b><div style="font-size:11.5px;color:#64748b;margin-top:4px">Нейтральный регион (включи режим покраски, чтобы присоединить)</div>';
       return;
     }
     const c = countries.find(x => x.id === cid); if (!c) return;
@@ -289,7 +295,7 @@ function onRegClick(rid, rname) {
 }
 
 function zoomMap(f) {
-  const nw = Math.max(25, Math.min(1000, vb.w / f)), nh = nw / 2;
+  const nw = Math.max(20, Math.min(1000, vb.w / f)), nh = nw / 2;
   vb.x += (vb.w - nw) / 2; vb.y += (vb.h - nh) / 2; vb.w = nw; vb.h = nh;
   document.getElementById('polSvg').setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
 }
@@ -462,7 +468,7 @@ async function uploadImgBB(du) {
     const w = Math.min(900, img.width || 900), h = Math.round((img.height || 560) * (w / (img.width || 900)));
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h);
     const fd = new FormData(); fd.append('key', IMGBB); fd.append('image', cv.toDataURL('image/png').split(',')[1]);
-    const r = await fetch('https://imgbb.com', { method: 'POST', body: fd });
+    const r = await fetch('https://' + 'imgbb.com', { method: 'POST', body: fd });
     const j = await r.json(); if (j?.success && j?.data?.url) return j.data.url;
     return cv.toDataURL('image/webp', 0.78);
   } catch (e) { return du; }
