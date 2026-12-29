@@ -7,7 +7,7 @@
 <style>
   :root {
     --bg-main: #22262e;
-    --bg-sidebar: rgba(30, 34, 43, 0.88);
+    --bg-sidebar: rgba(30, 34, 43, 0.9);
     --bg-card: #2b303b;
     --bg-input: #1d2028;
     --line: rgba(255, 255, 255, 0.1);
@@ -31,31 +31,42 @@
   ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 10px; }
   ::-webkit-scrollbar-thumb:hover { background: rgba(252, 211, 77, 0.45); }
 
-  .sidebar { width: 345px; background: var(--bg-sidebar); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 16px; gap: 11px; flex-shrink: 0; z-index: 2; box-shadow: 6px 0 28px rgba(0, 0, 0, 0.25); }
-  .logo { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-  .logo-title { font-size: 19px; font-weight: 800; letter-spacing: 0.2px; background: linear-gradient(135deg, #fde68a 0%, #f59e0b 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  .live-badge { font-size: 11px; font-weight: 700; color: #34d399; background: rgba(16, 185, 129, 0.15); padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(52, 211, 153, 0.35); }
+  .sidebar { width: 350px; background: var(--bg-sidebar); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 14px; gap: 9px; flex-shrink: 0; z-index: 2; box-shadow: 6px 0 28px rgba(0, 0, 0, 0.25); }
+  .logo { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--line); gap: 6px; }
+  .logo-title { font-size: 18px; font-weight: 800; background: linear-gradient(135deg, #fde68a 0%, #f59e0b 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; white-space: nowrap; }
+  .status-pills { display: flex; align-items: center; gap: 5px; }
+  .online-pill { font-size: 11px; font-weight: 800; color: #6ee7b7; background: rgba(16, 185, 129, 0.18); padding: 3px 8px; border-radius: 20px; border: 1px solid rgba(52, 211, 153, 0.4); display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .online-dot { width: 6px; height: 6px; background: #34d399; border-radius: 50%; box-shadow: 0 0 8px #34d399; animation: pulse 1.5s infinite; }
+  .live-badge { font-size: 10.5px; font-weight: 700; color: #38bdf8; background: rgba(56, 189, 248, 0.14); padding: 3px 8px; border-radius: 20px; border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap; }
 
-  .fotw-card { position: relative; overflow: hidden; background: linear-gradient(135deg, #383022 0%, #2b303b 100%); border: 1px solid var(--gold-line); border-radius: 13px; padding: 11px 13px; cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22); transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1); display: flex; flex-direction: column; gap: 8px; }
+  /* Золотая плашка Флаг недели */
+  .fotw-card { position: relative; overflow: hidden; background: linear-gradient(135deg, #383022 0%, #2b303b 100%); border: 1px solid var(--gold-line); border-radius: 12px; padding: 10px 12px; cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22); transition: all 0.25s ease; display: flex; flex-direction: column; gap: 6px; }
   .fotw-card::after { content: ''; position: absolute; top: -50%; left: -70%; width: 45%; height: 200%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent); transform: rotate(25deg); animation: shine 5s infinite; pointer-events: none; }
   @keyframes shine { 0%, 55% { left: -70%; } 100% { left: 150%; } }
-  .fotw-card:hover { transform: translateY(-2px); border-color: #fde047; box-shadow: 0 10px 26px rgba(234, 179, 8, 0.2); }
-  .fotw-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--gold-1); display: flex; justify-content: space-between; }
-  .fotw-main { display: flex; align-items: center; gap: 11px; }
-  .fotw-flag { width: 60px; height: 39px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(252, 211, 77, 0.6); background: #1d2028; flex-shrink: 0; }
+  .fotw-card:hover { transform: translateY(-2px); border-color: #fde047; }
+  .fotw-label { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gold-1); display: flex; justify-content: space-between; }
+  .fotw-main { display: flex; align-items: center; gap: 10px; }
+  .fotw-flag { width: 56px; height: 36px; object-fit: cover; border-radius: 5px; border: 1px solid rgba(252, 211, 77, 0.6); background: #1d2028; flex-shrink: 0; }
   .fotw-info { overflow: hidden; }
-  .fotw-name { font-weight: 700; font-size: 14.5px; color: #fefce8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fotw-sub { font-size: 11.5px; color: #fde68a; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .fotw-name { font-weight: 700; font-size: 14px; color: #fefce8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fotw-sub { font-size: 11px; color: #fde68a; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 
-  .search-row { display: flex; gap: 8px; }
-  .search-box { flex: 1; padding: 9px 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-input); color: var(--text); font-size: 13.5px; outline: none; transition: 0.2s; }
-  .search-box:focus { border-color: var(--gold-1); box-shadow: 0 0 0 3px rgba(252, 211, 77, 0.14); }
-  .dice-btn { padding: 0 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-card); color: var(--gold-1); font-size: 16px; cursor: pointer; transition: 0.25s; }
+  /* Плашка статистики и авторов */
+  .authors-box { background: rgba(29, 32, 40, 0.75); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; display: flex; flex-direction: column; gap: 5px; }
+  .authors-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 800; color: var(--gold-1); text-transform: uppercase; letter-spacing: 0.4px; }
+  .authors-list { display: flex; flex-wrap: wrap; gap: 5px; max-height: 54px; overflow-y: auto; }
+  .author-chip { font-size: 11.5px; background: var(--bg-card); border: 1px solid var(--line); color: #e5e7eb; padding: 2px 8px; border-radius: 12px; cursor: pointer; transition: 0.15s; display: flex; align-items: center; gap: 4px; }
+  .author-chip:hover { border-color: var(--gold-1); color: var(--gold-1); }
+  .author-chip b { color: var(--gold-1); }
+
+  .search-row { display: flex; gap: 7px; }
+  .search-box { flex: 1; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-input); color: var(--text); font-size: 13.5px; outline: none; transition: 0.2s; }
+  .search-box:focus { border-color: var(--gold-1); }
+  .dice-btn { padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-card); color: var(--gold-1); font-size: 15px; cursor: pointer; transition: 0.25s; }
   .dice-btn:hover { border-color: var(--gold-1); transform: rotate(20deg) scale(1.06); }
 
-  .btn { padding: 9px 14px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; font-size: 13px; transition: all 0.2s ease; text-align: center; }
+  .btn { padding: 9px 13px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; font-size: 13px; transition: all 0.2s ease; text-align: center; }
   .btn:hover { transform: translateY(-1px); filter: brightness(1.07); }
-  .btn:active { transform: translateY(1px) scale(0.98); }
   .btn-primary { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #18181b; font-weight: 800; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.25); }
   .btn-green { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #ffffff; }
   .btn-gold { background: rgba(252, 211, 77, 0.14); color: var(--gold-1); border: 1px solid var(--gold-line); }
@@ -66,25 +77,24 @@
   .like-btn:hover { background: rgba(252, 211, 77, 0.22); }
   .like-btn.liked { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #18181b; font-weight: 800; }
 
-  .country-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
-  .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; background: rgba(43, 48, 59, 0.65); border: 1px solid transparent; transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+  .country-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-right: 2px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; cursor: pointer; background: rgba(43, 48, 59, 0.65); border: 1px solid transparent; transition: all 0.2s ease; }
   .nav-item:hover { background: #343a46; transform: translateX(4px); border-color: rgba(255, 255, 255, 0.14); }
   .nav-item.active { background: linear-gradient(90deg, rgba(245, 158, 11, 0.2) 0%, #2b303b 100%); border-color: #f59e0b; }
-  .nav-flag { width: 40px; height: 26px; object-fit: cover; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.18); background: #1d2028; flex-shrink: 0; transition: transform 0.2s; }
-  .nav-item:hover .nav-flag { transform: scale(1.06); }
+  .nav-flag { width: 38px; height: 25px; object-fit: cover; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.18); background: #1d2028; flex-shrink: 0; }
   .nav-title { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
   .nav-likes { font-size: 11px; color: var(--gold-1); font-weight: 700; flex-shrink: 0; background: rgba(252, 211, 77, 0.14); padding: 2px 6px; border-radius: 6px; }
 
-  .bottom-tools { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .bottom-tools { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
   .bottom-row { display: flex; gap: 6px; }
-  .bottom-row button { flex: 1; font-size: 12px; padding: 8px; }
+  .bottom-row button { flex: 1; font-size: 12px; padding: 7px; }
   .storage-bar { font-size: 11px; color: var(--muted); text-align: center; }
 
-  .content { flex: 1; overflow-y: auto; padding: 24px 38px; z-index: 1; }
+  .content { flex: 1; overflow-y: auto; padding: 22px 36px; z-index: 1; }
   .wiki-container { max-width: 1060px; margin: 0 auto; animation: slideFade 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
   @keyframes slideFade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-  .news-ticker { max-width: 1060px; margin: 0 auto 22px auto; background: var(--bg-card); border: 1px solid var(--line); border-left: 4px solid #f59e0b; border-radius: 12px; padding: 10px 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); }
+  .news-ticker { max-width: 1060px; margin: 0 auto 20px auto; background: var(--bg-card); border: 1px solid var(--line); border-left: 4px solid #f59e0b; border-radius: 12px; padding: 10px 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); }
   .news-badge { background: rgba(245, 158, 11, 0.16); color: var(--gold-1); border: 1px solid var(--gold-line); font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.5px; flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
   .news-badge::before { content: ''; width: 6px; height: 6px; background: #fbbf24; border-radius: 50%; animation: pulse 1.4s infinite; }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
@@ -93,18 +103,17 @@
   .news-btn { background: var(--bg-input); color: #d1d5db; border: 1px solid var(--line); padding: 6px 11px; border-radius: 8px; font-size: 12px; cursor: pointer; font-weight: 600; flex-shrink: 0; transition: 0.2s; }
   .news-btn:hover { color: var(--gold-1); border-color: var(--gold-1); }
 
-  .wiki-header { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+  .wiki-header { border-bottom: 1px solid var(--line); padding-bottom: 15px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
   .wiki-header h1 { margin: 0; font-size: 30px; font-weight: 800; color: #ffffff; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .crown-pill { font-size: 11.5px; background: rgba(245, 158, 11, 0.2); color: var(--gold-1); border: 1px solid var(--gold-line); padding: 4px 11px; border-radius: 20px; font-weight: 700; }
   .wiki-subtitle { color: var(--gold-1); opacity: 0.9; font-size: 14.5px; margin-top: 6px; font-style: italic; }
   .wiki-body { display: flex; gap: 28px; align-items: flex-start; }
   .wiki-text { flex: 1; font-size: 15.5px; line-height: 1.8; color: #e5e7eb; white-space: pre-wrap; background: var(--bg-card); padding: 24px 28px; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2); }
 
-  .infobox { width: 340px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; flex-shrink: 0; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25); transition: border-color 0.25s; }
-  .infobox:hover { border-color: var(--gold-line); }
+  .infobox { width: 340px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; flex-shrink: 0; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25); }
   .infobox-title { background: #1d2028; padding: 14px; text-align: center; font-weight: 800; font-size: 16.5px; color: var(--gold-1); border-bottom: 1px solid var(--line); }
   .infobox-flag-wrap { padding: 16px; background: rgba(29, 32, 40, 0.65); text-align: center; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  .infobox-flag { max-width: 100%; max-height: 210px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); transition: transform 0.3s ease; image-rendering: -webkit-optimize-contrast; }
+  .infobox-flag { max-width: 100%; max-height: 210px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); transition: transform 0.3s ease; }
   .infobox-flag:hover { transform: scale(1.03); }
   .infobox-caption { font-size: 11.5px; color: var(--muted); font-weight: 600; }
   .download-flag-btn { padding: 8px 12px; font-size: 12.5px; background: var(--bg-input); color: var(--text); border: 1px solid var(--line); border-radius: 9px; cursor: pointer; font-weight: 700; width: 100%; transition: 0.2s; }
@@ -127,7 +136,7 @@
 
   @media (max-width: 850px) {
     body { flex-direction: column; height: auto; min-height: 100vh; overflow-y: auto; }
-    .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--line); max-height: 56vh; }
+    .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--line); max-height: 62vh; }
     .content { padding: 16px; overflow-y: visible; }
     .wiki-body { flex-direction: column-reverse; gap: 18px; }
     .infobox { width: 100%; }
@@ -141,11 +150,18 @@
 <div class="sidebar">
   <div class="logo">
     <span class="logo-title">🌐 My Country Wiki</span>
-    <span class="live-badge" id="connBadge">⚡ HD Режим</span>
+    <div class="status-pills">
+      <span class="online-pill" id="onlineUsersBadge" title="Людей сейчас на сайте"><span class="online-dot"></span>Онлайн: 1</span>
+      <span class="live-badge" id="connBadge">⚡ HD</span>
+    </div>
   </div>
+
   <div id="fotwContainer"></div>
+
+  <div class="authors-box" id="authorsBox"></div>
+
   <div class="search-row">
-    <input type="text" class="search-box" id="searchInput" placeholder="🔍 Поиск страны..." oninput="renderSidebar()">
+    <input type="text" class="search-box" id="searchInput" placeholder="🔍 Поиск страны или автора..." oninput="renderSidebar()">
     <button class="dice-btn" onclick="openRandomCountry()" title="Случайная страна">🎲</button>
   </div>
   <button class="btn btn-primary" onclick="openEditor()">+ Добавить свою страну</button>
@@ -171,9 +187,15 @@ const SUPABASE_URL = 'https://' + 'kwqolggdddcjnkvxehaz' + '.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_P8UMXJPrZHDgzdg1Io3lzw_MS6hksS4';
 const ADMIN_PASSWORD = '1234';
 const FOTW_CONFIG_ID = '__flag_of_the_week__';
+const PRESENCE_ID = '__online_presence__';
+
+// Уникальный ID текущей вкладки/устройства для подсчёта живого онлайна
+const MY_SESSION_ID = localStorage.getItem('wiki_session_id') || ('u_' + Math.random().toString(36).slice(2, 10));
+localStorage.setItem('wiki_session_id', MY_SESSION_ID);
 
 let countries = [];
 let manualFotwId = localStorage.getItem('wiki_fotw_id') || '';
+let savedAuthorNick = localStorage.getItem('wiki_author_nick') || '';
 let likedIds = new Set(JSON.parse(localStorage.getItem('wiki_liked_ids') || '[]'));
 let activeId = null;
 let isEditing = false;
@@ -195,6 +217,64 @@ const NEWS_TEMPLATES = [
   (a, b) => `💰 <b>Экономический бум:</b> Инвесторы массово переводят золотой запас из ${b} в банки ${a}.`,
   (a, b) => `🔥 <b>Ультиматум:</b> Власти ${a} потребовали от ${b} пересмотреть границы в течение 48 часов!`
 ];
+
+// Живой пинг присутствия на сайте (показывает, сколько человек сейчас онлайн)
+async function pingOnlinePresence() {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/countries?id=eq.${PRESENCE_ID}&select=id,desc`, { headers });
+    let sessions = {};
+    if (res.ok) {
+      const rows = await res.json();
+      if (rows[0] && rows[0].desc) {
+        try { sessions = JSON.parse(rows[0].desc); } catch (e) {}
+      }
+    }
+    const now = Date.now();
+    sessions[MY_SESSION_ID] = now;
+    // Оставляем только тех, кто был активен за последние 35 секунд
+    Object.keys(sessions).forEach(k => {
+      if (now - sessions[k] > 35000) delete sessions[k];
+    });
+    const onlineCount = Math.max(1, Object.keys(sessions).length);
+    document.getElementById('onlineUsersBadge').innerHTML = `<span class="online-dot"></span>Онлайн: ${onlineCount}`;
+
+    await fetch(`${SUPABASE_URL}/rest/v1/countries`, {
+      method: 'POST',
+      headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({ id: PRESENCE_ID, name: '__ONLINE__', desc: JSON.stringify(sessions), created_at: 0 })
+    });
+  } catch (e) {}
+}
+
+function renderAuthorsStats() {
+  const box = document.getElementById('authorsBox');
+  if (!box) return;
+  const counts = {};
+  countries.forEach(c => {
+    const au = (c.author && c.author.trim()) ? c.author.trim() : 'Без автора';
+    counts[au] = (counts[au] || 0) + 1;
+  });
+
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const chipsHtml = sorted.map(([name, cnt]) => {
+    const filterVal = name === 'Без автора' ? '' : name;
+    return `<span class="author-chip" onclick="filterByAuthor('${escapeAttr(filterVal)}')" title="Показать страны автора">${escapeHtml(name)}: <b>${cnt}</b></span>`;
+  }).join('');
+
+  box.innerHTML = `
+    <div class="authors-head">
+      <span>🏆 Всего стран: ${countries.length}</span>
+      <span style="font-size:10px; color:#9ca3af;">По авторам</span>
+    </div>
+    <div class="authors-list">${chipsHtml || '<span style="font-size:11px; color:#9ca3af;">Пока пусто</span>'}</div>
+  `;
+}
+
+function filterByAuthor(authorName) {
+  const inp = document.getElementById('searchInput');
+  inp.value = inp.value === authorName ? '' : authorName;
+  renderSidebar();
+}
 
 function openRandomCountry() {
   if (countries.length === 0) return;
@@ -242,10 +322,10 @@ async function loadLocalDB() {
     const req = tx.objectStore('store').get('countries_list');
     req.onsuccess = () => {
       if (Array.isArray(req.result) && req.result.length > 0) {
-        countries = req.result.filter(x => x && x.id !== FOTW_CONFIG_ID);
+        countries = req.result.filter(x => x && x.id !== FOTW_CONFIG_ID && x.id !== PRESENCE_ID);
         activeId = countries[0].id;
         document.getElementById('storageBar').innerText = `В памяти • Стран: ${countries.length}`;
-        renderWorldNews(); renderFlagOfTheWeek(); renderSidebar(); openCountry(activeId);
+        renderWorldNews(); renderFlagOfTheWeek(); renderAuthorsStats(); renderSidebar(); openCountry(activeId);
         resolve(true);
       } else resolve(false);
     };
@@ -259,28 +339,24 @@ async function saveLocalDB(list) {
   db.transaction('store', 'readwrite').objectStore('store').put(list, 'countries_list');
 }
 
-// HD-сжатие флага: до 800px по ширине и качество 0.88 (чёткие детали при весе ~50 КБ)
+// Быстрый HD-флаг: 640px по ширине и качество 0.82 (чёткие детали при весе ~28 КБ — улетает в облако за 1-2 сек!)
 function compressFlagHD(dataUrl) {
   return new Promise((resolve) => {
     if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) { resolve(dataUrl || ''); return; }
     const img = new Image();
     img.onload = () => {
       try {
-        const w = Math.min(800, img.width || 800);
-        const h = Math.round((img.height || 500) * (w / (img.width || 800)));
+        const w = Math.min(640, img.width || 640);
+        const h = Math.round((img.height || 400) * (w / (img.width || 640)));
         const canvas = document.createElement('canvas');
         canvas.width = w; canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, 0, 0, w, h);
-        const webp = canvas.toDataURL('image/webp', 0.88);
-        // Если исходник уже маленький (меньше 90 КБ) и не шире 800px — оставляем оригинал без потерь
-        if (dataUrl.length < 120000 && img.width <= 800) {
-          resolve(dataUrl);
-        } else {
-          resolve(webp);
-        }
+        const webp = canvas.toDataURL('image/webp', 0.82);
+        if (dataUrl.length < 60000 && img.width <= 640) resolve(dataUrl);
+        else resolve(webp);
       } catch (e) { resolve(dataUrl); }
     };
     img.onerror = () => resolve(dataUrl);
@@ -351,13 +427,13 @@ async function processUploadQueue() {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/countries`, { method: 'POST', headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' }, body: JSON.stringify(row) });
         if (res.ok) break;
       } catch (e) {}
-      await new Promise(r => setTimeout(r, 700));
+      await new Promise(r => setTimeout(r, 600));
     }
     uploadQueue.shift();
-    await new Promise(r => setTimeout(r, 120));
+    await new Promise(r => setTimeout(r, 100));
   }
   isUploadingQueue = false;
-  badge.innerText = '● Онлайн HD'; badge.style.color = '#34d399';
+  badge.innerText = '⚡ HD'; badge.style.color = '#38bdf8';
 }
 
 async function syncLightIndex(manual = false) {
@@ -365,7 +441,7 @@ async function syncLightIndex(manual = false) {
   const badge = document.getElementById('connBadge');
   if (manual) { badge.innerText = '● Синхр...'; badge.style.color = '#fcd34d'; }
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/countries?select=id,name,motto,likes,created_at&order=created_at.asc`, { headers });
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/countries?select=id,name,motto,author,likes,created_at&order=created_at.asc`, { headers });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const lightList = await res.json();
     const cfg = lightList.find(x => x.id === FOTW_CONFIG_ID);
@@ -373,10 +449,13 @@ async function syncLightIndex(manual = false) {
 
     const map = new Map();
     countries.forEach(c => map.set(c.id, c));
-    lightList.filter(x => x.id !== FOTW_CONFIG_ID).forEach(item => {
+    lightList.filter(x => x.id !== FOTW_CONFIG_ID && x.id !== PRESENCE_ID).forEach(item => {
       if (map.has(item.id)) {
         const ex = map.get(item.id);
-        ex.name = item.name; ex.likes = Number(item.likes) || 0; ex.created_at = item.created_at;
+        ex.name = item.name;
+        ex.author = item.author || ex.author || '';
+        ex.likes = Number(item.likes) || 0;
+        ex.created_at = item.created_at;
         if (manual && !ex.flag) ex._partial = true;
       } else {
         map.set(item.id, { ...item, likes: Number(item.likes) || 0, _partial: true });
@@ -385,11 +464,12 @@ async function syncLightIndex(manual = false) {
 
     countries = Array.from(map.values()).sort((a, b) => (a.created_at || 0) - (b.created_at || 0));
     await saveLocalDB(countries);
-    badge.innerText = '● Онлайн HD'; badge.style.color = '#34d399';
-    document.getElementById('storageBar').innerText = `Онлайн HD • Стран: ${countries.length}`;
+    badge.innerText = '⚡ HD'; badge.style.color = '#38bdf8';
+    document.getElementById('storageBar').innerText = `В базе • Стран: ${countries.length}`;
 
     if (!document.getElementById('newsContainer').innerHTML) renderWorldNews();
     renderFlagOfTheWeek();
+    renderAuthorsStats();
 
     if (countries.length > 0) {
       if (!activeId || !countries.some(c => c.id === activeId)) activeId = countries[0].id;
@@ -398,8 +478,7 @@ async function syncLightIndex(manual = false) {
       else if (!isEditing) renderArticle(activeId);
     } else { renderSidebar(); renderEmpty(); }
   } catch (err) {
-    badge.innerText = countries.length > 0 ? '⚡ Из памяти' : '● Слабая сеть';
-    badge.style.color = countries.length > 0 ? '#fcd34d' : '#f87171';
+    badge.innerText = '⚡ Кэш'; badge.style.color = '#fcd34d';
   }
 }
 
@@ -420,13 +499,13 @@ async function backgroundHydrateDetails() {
       const fullRows = await res.json();
       fullRows.forEach(full => { const idx = countries.findIndex(x => x.id === full.id); if (idx >= 0) countries[idx] = full; });
       await saveLocalDB(countries);
-      renderFlagOfTheWeek(); renderSidebar();
+      renderFlagOfTheWeek(); renderAuthorsStats(); renderSidebar();
       if (!isEditing && fullRows.some(r => r.id === activeId)) renderArticle(activeId);
-      await new Promise(r => setTimeout(r, 200));
+      await new Promise(r => setTimeout(r, 180));
     }
   } catch (e) {}
   bgDownloading = false;
-  badge.innerText = '● Онлайн HD'; badge.style.color = '#34d399';
+  badge.innerText = '⚡ HD'; badge.style.color = '#38bdf8';
 }
 
 async function openCountry(id) {
@@ -444,7 +523,7 @@ async function openCountry(id) {
           const idx = countries.findIndex(x => x.id === id);
           if (idx >= 0) countries[idx] = rows[0];
           await saveLocalDB(countries);
-          renderFlagOfTheWeek(); renderSidebar();
+          renderFlagOfTheWeek(); renderAuthorsStats(); renderSidebar();
           if (!isEditing && activeId === id) renderArticle(id);
         }
       }
@@ -457,7 +536,11 @@ function renderSidebar() {
   const list = document.getElementById('countryList');
   list.innerHTML = '';
   const winner = getCurrentWinner();
-  countries.filter(c => c.name.toLowerCase().includes(q) || (c.desc && c.desc.toLowerCase().includes(q))).forEach(c => {
+  countries.filter(c =>
+    c.name.toLowerCase().includes(q) ||
+    (c.desc && c.desc.toLowerCase().includes(q)) ||
+    (c.author && c.author.toLowerCase().includes(q))
+  ).forEach(c => {
     const item = document.createElement('div');
     item.className = 'nav-item' + (c.id === activeId ? ' active' : '');
     item.onclick = () => openCountry(c.id);
@@ -484,7 +567,15 @@ function renderEmpty() {
 function renderArticle(id) {
   const c = countries.find(x => x.id === id);
   if (!c) { renderEmpty(); return; }
-  const rows = [['Столица', c.capital], ['Форма правления', c.gov], ['Население', c.pop], ['Официальный язык', c.lang], ['Валюта', c.currency], ['Дата основания', c.founded]].filter(r => r[1] && r[1].trim() !== '');
+  const rows = [
+    ['Автор', c.author],
+    ['Столица', c.capital],
+    ['Форма правления', c.gov],
+    ['Население', c.pop],
+    ['Официальный язык', c.lang],
+    ['Валюта', c.currency],
+    ['Дата основания', c.founded]
+  ].filter(r => r[1] && r[1].trim() !== '');
   const tableHtml = rows.map(r => `<tr><td>${r[0]}</td><td>${escapeHtml(r[1])}</td></tr>`).join('');
   const flagSrc = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? c.flag : makePlaceholderFlag();
   const downloadBtnHtml = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? `<button class="download-flag-btn" onclick="downloadFlag('${c.id}')">⬇ Скачать флаг в HD</button>` : '';
@@ -539,6 +630,8 @@ function openEditor(id = null) {
   isEditing = true; editingId = id;
   const c = id ? countries.find(x => x.id === id) : null;
   currentFlagData = c ? (c.flag || '') : '';
+  const defaultAuthor = c ? (c.author || savedAuthorNick) : savedAuthorNick;
+
   document.getElementById('mainContent').innerHTML = `
     <div class="editor-card">
       <h2 style="margin:0; color:#fcd34d;">${c ? 'Редактировать статью' : 'Добавить новую страну'}</h2>
@@ -547,11 +640,12 @@ function openEditor(id = null) {
         <div style="display:flex; flex-direction:column; gap:6px;">
           <label for="edFlagFile" class="btn btn-primary" style="display:inline-block; width:fit-content;">📁 Выбрать HD-флаг с устройства</label>
           <input type="file" id="edFlagFile" accept="image/*" style="display:none" onchange="onFlagSelected(event)">
-          <span style="font-size:12px; color:#34d399;">Сохраняется в высоком качестве (до 800px HD)</span>
+          <span style="font-size:12px; color:#34d399;">Сохраняется в высоком качестве и быстро улетает в облако</span>
         </div>
       </div>
       <div class="form-grid">
         <div class="field"><label>Название страны *</label><input type="text" id="edName" value="${c ? escapeAttr(c.name) : ''}"></div>
+        <div class="field"><label>Автор / Твой ник *</label><input type="text" id="edAuthor" placeholder="Например: Админ или ник друга" value="${escapeAttr(defaultAuthor)}"></div>
         <div class="field"><label>Девиз страны</label><input type="text" id="edMotto" value="${c ? escapeAttr(c.motto) : ''}"></div>
         <div class="field"><label>Столица</label><input type="text" id="edCapital" value="${c ? escapeAttr(c.capital) : ''}"></div>
         <div class="field"><label>Форма правления</label><input type="text" id="edGov" value="${c ? escapeAttr(c.gov) : ''}"></div>
@@ -583,11 +677,17 @@ function onFlagSelected(e) {
 async function saveCountry() {
   const name = document.getElementById('edName').value.trim();
   if (!name) { alert('Введи название страны!'); return; }
+  const author = document.getElementById('edAuthor').value.trim();
+  if (author) {
+    savedAuthorNick = author;
+    localStorage.setItem('wiki_author_nick', author);
+  }
+
   const id = editingId || String(Date.now());
   const existing = editingId ? countries.find(x => x.id === editingId) : null;
   const finalFlag = currentFlagData.startsWith('data:') ? await compressFlagHD(currentFlagData) : currentFlagData;
   const row = {
-    id, name,
+    id, name, author,
     motto: document.getElementById('edMotto').value.trim(),
     capital: document.getElementById('edCapital').value.trim(),
     gov: document.getElementById('edGov').value.trim(),
@@ -604,8 +704,8 @@ async function saveCountry() {
   const idx = countries.findIndex(x => x.id === row.id);
   if (idx >= 0) countries[idx] = row; else countries.push(row);
   await saveLocalDB(countries);
-  document.getElementById('storageBar').innerText = `Онлайн HD • Стран: ${countries.length}`;
-  renderFlagOfTheWeek(); renderSidebar(); renderArticle(activeId);
+  document.getElementById('storageBar').innerText = `В базе • Стран: ${countries.length}`;
+  renderFlagOfTheWeek(); renderAuthorsStats(); renderSidebar(); renderArticle(activeId);
   enqueueUpload([row]);
 }
 
@@ -618,7 +718,7 @@ async function deleteCountry(id) {
   uploadQueue = uploadQueue.filter(x => x.id !== id);
   await saveLocalDB(countries);
   activeId = countries.length > 0 ? countries[0].id : null;
-  renderFlagOfTheWeek(); renderSidebar();
+  renderFlagOfTheWeek(); renderAuthorsStats(); renderSidebar();
   if (activeId) renderArticle(activeId); else renderEmpty();
   fetch(`${SUPABASE_URL}/rest/v1/countries?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers }).catch(() => {});
 }
@@ -644,11 +744,11 @@ async function importWiki(e) {
       const readyRows = [];
       for (let i = 0; i < imported.length; i++) {
         const item = imported[i];
-        if (!item || !item.name || item.id === FOTW_CONFIG_ID) continue;
+        if (!item || !item.name || item.id === FOTW_CONFIG_ID || item.id === PRESENCE_ID) continue;
         bar.innerText = `Импорт HD: ${i + 1} из ${imported.length}...`;
         const id = String(item.id || (Date.now() + i));
         const cleanRow = {
-          id, name: String(item.name), motto: item.motto || '', capital: item.capital || '', gov: item.gov || '',
+          id, name: String(item.name), author: item.author || '', motto: item.motto || '', capital: item.capital || '', gov: item.gov || '',
           pop: item.pop || '', currency: item.currency || '', lang: item.lang || '', founded: item.founded || '',
           desc: item.desc || item.description || '', flag: item.flag ? await compressFlagHD(item.flag) : '',
           likes: Number(item.likes) || 0, created_at: Number(item.created_at) || (Date.now() + i)
@@ -659,9 +759,9 @@ async function importWiki(e) {
       }
       await saveLocalDB(countries);
       if (!activeId && countries.length > 0) activeId = countries[0].id;
-      renderWorldNews(); renderFlagOfTheWeek(); renderSidebar();
+      renderWorldNews(); renderFlagOfTheWeek(); renderAuthorsStats(); renderSidebar();
       if (activeId) renderArticle(activeId);
-      bar.innerText = `Онлайн HD • Стран: ${countries.length}`;
+      bar.innerText = `В базе • Стран: ${countries.length}`;
       if (confirm(`Загружено ${readyRows.length} стран в память устройства!\n\nНажми ОК, если нужно отправить их в облако для друзей (или Отмена, если просто переносишь бэкап на телефон).`)) enqueueUpload(readyRows);
     } catch (err) { alert('Ошибка: ' + err.message); }
   };
@@ -674,7 +774,9 @@ function escapeAttr(str) { return String(str || '').replace(/"/g,'&quot;'); }
 (async () => {
   await loadLocalDB();
   syncLightIndex();
+  pingOnlinePresence();
   setInterval(() => syncLightIndex(), 20000);
+  setInterval(() => pingOnlinePresence(), 12000);
 })();
 </script>
 </body>
