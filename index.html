@@ -8,28 +8,52 @@
   * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
   body { margin: 0; background: #0b0f19; color: #e2e8f0; display: flex; height: 100vh; overflow: hidden; }
   
-  .sidebar { width: 320px; background: #111827; border-right: 1px solid #1f2937; display: flex; flex-direction: column; padding: 14px; gap: 10px; flex-shrink: 0; }
-  .logo { font-size: 19px; font-weight: 800; color: #38bdf8; display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid #1f2937; }
+  .sidebar { width: 330px; background: #111827; border-right: 1px solid #1f2937; display: flex; flex-direction: column; padding: 14px; gap: 10px; flex-shrink: 0; }
+  .logo { font-size: 19px; font-weight: 800; color: #38bdf8; display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid #1f2937; }
   .live-badge { font-size: 11px; background: #064e3b; color: #34d399; padding: 3px 8px; border-radius: 12px; border: 1px solid #059669; }
+  
+  /* Золотая плашка Флаг недели */
+  .fotw-card {
+    background: linear-gradient(135deg, #271c05 0%, #171f33 100%);
+    border: 1px solid #f59e0b;
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(245, 158, 11, 0.15);
+    transition: 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .fotw-card:hover { transform: translateY(-1px); border-color: #fbbf24; box-shadow: 0 6px 20px rgba(245, 158, 11, 0.25); }
+  .fotw-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #fbbf24; display: flex; align-items: center; justify-content: space-between; }
+  .fotw-main { display: flex; align-items: center; gap: 10px; }
+  .fotw-flag { width: 58px; height: 38px; object-fit: cover; border-radius: 4px; border: 1px solid #fbbf24; background: #090d16; flex-shrink: 0; }
+  .fotw-info { overflow: hidden; }
+  .fotw-name { font-weight: 700; font-size: 14px; color: #fef3c7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fotw-sub { font-size: 11px; color: #fcd34d; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
   .search-box { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #374151; background: #0b0f19; color: white; font-size: 14px; }
-  .btn { padding: 10px 14px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; font-size: 13px; transition: 0.15s; text-align: center; }
+  .btn { padding: 9px 13px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; font-size: 13px; transition: 0.15s; text-align: center; }
   .btn-primary { background: #2563eb; color: white; }
   .btn-primary:hover { background: #3b82f6; }
   .btn-green { background: #059669; color: white; }
   .btn-green:hover { background: #10b981; }
+  .btn-gold { background: linear-gradient(135deg, #d97706, #b45309); color: #fffbeb; border: 1px solid #fbbf24; }
+  .btn-gold:hover { background: linear-gradient(135deg, #f59e0b, #d97706); }
   .btn-gray { background: #374151; color: #e2e8f0; }
   .btn-gray:hover { background: #4b5563; }
   .btn-red { background: #dc2626; color: white; }
   .btn-red:hover { background: #ef4444; }
 
-  .country-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+  .country-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
   .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; background: #161f32; border: 1px solid transparent; transition: 0.15s; }
   .nav-item:hover { background: #1e293b; }
   .nav-item.active { background: #172554; border-color: #38bdf8; }
   .nav-flag { width: 38px; height: 25px; object-fit: cover; border-radius: 3px; border: 1px solid #475569; background: #090d16; flex-shrink: 0; }
   .nav-title { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .bottom-tools { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid #1f2937; }
+  .bottom-tools { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid #1f2937; }
   .bottom-row { display: flex; gap: 6px; }
   .bottom-row button { flex: 1; font-size: 12px; padding: 8px; }
   .storage-bar { font-size: 11px; color: #94a3b8; text-align: center; }
@@ -37,8 +61,9 @@
   .content { flex: 1; overflow-y: auto; padding: 28px 40px; background: #0b0f19; }
   .wiki-container { max-width: 1050px; margin: 0 auto; }
   
-  .wiki-header { border-bottom: 2px solid #334155; padding-bottom: 12px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-  .wiki-header h1 { margin: 0; font-size: 28px; color: #f8fafc; }
+  .wiki-header { border-bottom: 2px solid #334155; padding-bottom: 12px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+  .wiki-header h1 { margin: 0; font-size: 28px; color: #f8fafc; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .crown-pill { font-size: 12px; background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid #f59e0b; padding: 3px 10px; border-radius: 20px; font-weight: 700; }
   .wiki-subtitle { color: #94a3b8; font-size: 14px; margin-top: 4px; font-style: italic; }
   .wiki-body { display: flex; gap: 28px; align-items: flex-start; }
   .wiki-text { flex: 1; font-size: 16px; line-height: 1.75; color: #cbd5e1; white-space: pre-wrap; }
@@ -68,7 +93,7 @@
 
   @media (max-width: 850px) {
     body { flex-direction: column; height: auto; min-height: 100vh; overflow-y: auto; }
-    .sidebar { width: 100%; border-right: none; border-bottom: 1px solid #1f2937; max-height: 46vh; }
+    .sidebar { width: 100%; border-right: none; border-bottom: 1px solid #1f2937; max-height: 52vh; }
     .content { padding: 18px 16px; overflow-y: visible; }
     .wiki-body { flex-direction: column-reverse; gap: 18px; }
     .infobox { width: 100%; }
@@ -83,13 +108,16 @@
     <span>🌐 Вики Мира</span>
     <span class="live-badge" id="connBadge">⚡ Быстро</span>
   </div>
+
+  <div id="fotwContainer"></div>
+
   <input type="text" class="search-box" id="searchInput" placeholder="🔍 Поиск страны..." oninput="renderSidebar()">
   <button class="btn btn-primary" onclick="openEditor()">+ Добавить свою страну</button>
   
   <div class="country-list" id="countryList"></div>
 
   <div class="bottom-tools">
-    <div class="storage-bar" id="storageBar">Загрузка списка...</div>
+    <div class="storage-bar" id="storageBar">Загрузка...</div>
     <div class="bottom-row">
       <button class="btn btn-gray" onclick="syncLightIndex(true)">🔄 Синхр.</button>
       <button class="btn btn-green" onclick="exportWiki()">⬇ Бэкап</button>
@@ -100,15 +128,17 @@
 </div>
 
 <div class="content" id="mainContent">
-  <div class="empty-state"><h2>Загружаем список стран...</h2></div>
+  <div class="empty-state"><h2>Загружаем энциклопедию...</h2></div>
 </div>
 
 <script>
 const SUPABASE_URL = 'https://' + 'kwqolggdddcjnkvxehaz' + '.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_P8UMXJPrZHDgzdg1Io3lzw_MS6hksS4';
 const ADMIN_PASSWORD = '1234';
+const FOTW_CONFIG_ID = '__flag_of_the_week__';
 
 let countries = [];
+let fotwId = localStorage.getItem('wiki_fotw_id') || '';
 let activeId = null;
 let isEditing = false;
 let editingId = null;
@@ -140,9 +170,10 @@ async function loadLocalDB() {
     const req = tx.objectStore('store').get('countries_list');
     req.onsuccess = () => {
       if (Array.isArray(req.result) && req.result.length > 0) {
-        countries = req.result;
+        countries = req.result.filter(x => x && x.id !== FOTW_CONFIG_ID);
         activeId = countries[0].id;
         document.getElementById('storageBar').innerText = `В памяти • Стран: ${countries.length}`;
+        renderFlagOfTheWeek();
         renderSidebar();
         openCountry(activeId);
         resolve(true);
@@ -193,8 +224,55 @@ function makePlaceholderFlag() {
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, 180, 110);
   ctx.fillStyle = '#64748b'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('ФЛАГ...', 90, 60);
+  ctx.fillText('НЕТ ФЛАГА', 90, 60);
   return c.toDataURL();
+}
+
+function renderFlagOfTheWeek() {
+  const box = document.getElementById('fotwContainer');
+  if (countries.length === 0) { box.innerHTML = ''; return; }
+
+  let winner = countries.find(c => c.id === fotwId);
+  if (!winner) winner = countries[countries.length - 1];
+
+  const flagSrc = (winner.flag && (winner.flag.startsWith('data:') || winner.flag.startsWith('http')))
+    ? winner.flag
+    : makePlaceholderFlag();
+
+  box.innerHTML = `
+    <div class="fotw-card" onclick="openCountry('${winner.id}')" title="Нажми, чтобы открыть Флаг недели">
+      <div class="fotw-label">
+        <span>👑 Флаг недели</span>
+        <span>★ ТОП</span>
+      </div>
+      <div class="fotw-main">
+        <img class="fotw-flag" src="${flagSrc}" alt="Флаг недели">
+        <div class="fotw-info">
+          <div class="fotw-name">${escapeHtml(winner.name)}</div>
+          <div class="fotw-sub">${winner.motto ? '«' + escapeHtml(winner.motto) + '»' : 'Лучший дизайн недели'}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function setFlagOfTheWeek(id) {
+  const pass = prompt('Введи пароль админа, чтобы назначить Флаг недели:');
+  if (pass !== ADMIN_PASSWORD) { alert('Неверный пароль!'); return; }
+
+  fotwId = id;
+  localStorage.setItem('wiki_fotw_id', id);
+  renderFlagOfTheWeek();
+  renderArticle(id);
+
+  // Сохраняем выбор в облаке, чтобы золотую плашку видели все друзья
+  const configRow = {
+    id: FOTW_CONFIG_ID,
+    name: '__CONFIG__',
+    motto: id,
+    created_at: 0
+  };
+  enqueueUpload([configRow]);
 }
 
 function enqueueUpload(rows) {
@@ -212,7 +290,7 @@ async function processUploadQueue() {
 
   while (uploadQueue.length > 0) {
     const row = uploadQueue[0];
-    badge.innerText = `● В облако: ост. ${uploadQueue.length}`;
+    badge.innerText = `● В облако: ${uploadQueue.length}`;
     badge.style.color = '#fbbf24';
 
     for (let attempt = 1; attempt <= 4; attempt++) {
@@ -224,11 +302,11 @@ async function processUploadQueue() {
         });
         if (res.ok) break;
       } catch (e) {}
-      await new Promise(r => setTimeout(r, 800));
+      await new Promise(r => setTimeout(r, 700));
     }
 
     uploadQueue.shift();
-    await new Promise(r => setTimeout(r, 150));
+    await new Promise(r => setTimeout(r, 120));
   }
 
   isUploadingQueue = false;
@@ -245,17 +323,26 @@ async function syncLightIndex(manual = false) {
   }
 
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/countries?select=id,name,created_at&order=created_at.asc`, { headers });
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/countries?select=id,name,motto,created_at&order=created_at.asc`, { headers });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const lightList = await res.json();
 
+    // Проверяем, назначен ли в облаке Флаг недели
+    const cfg = lightList.find(x => x.id === FOTW_CONFIG_ID);
+    if (cfg && cfg.motto) {
+      fotwId = cfg.motto;
+      localStorage.setItem('wiki_fotw_id', fotwId);
+    }
+
     const map = new Map();
     countries.forEach(c => map.set(c.id, c));
-    lightList.forEach(item => {
+    lightList.filter(x => x.id !== FOTW_CONFIG_ID).forEach(item => {
       if (map.has(item.id)) {
         const existing = map.get(item.id);
         existing.name = item.name;
         existing.created_at = item.created_at;
+        // Если при ручной синхронизации флага не было — помечаем на докачку
+        if (manual && !existing.flag) existing._partial = true;
       } else {
         map.set(item.id, { ...item, _partial: true });
       }
@@ -267,6 +354,8 @@ async function syncLightIndex(manual = false) {
     badge.innerText = '● Онлайн';
     badge.style.color = '#34d399';
     document.getElementById('storageBar').innerText = `Онлайн • Стран: ${countries.length}`;
+
+    renderFlagOfTheWeek();
 
     if (countries.length > 0) {
       if (!activeId || !countries.some(c => c.id === activeId)) {
@@ -289,7 +378,6 @@ async function syncLightIndex(manual = false) {
   }
 }
 
-// Качаем новые флаги С КОНЦА СПИСКА (свежие страны прилетают первыми за 1 секунду!)
 async function backgroundHydrateDetails() {
   if (bgDownloading) return;
   bgDownloading = true;
@@ -298,10 +386,10 @@ async function backgroundHydrateDetails() {
     while (true) {
       const allMissing = countries.filter(c => c._partial);
       if (allMissing.length === 0) break;
-      badge.innerText = `● Качаем новые: ${allMissing.length}`;
+      badge.innerText = `● Качаем: ${allMissing.length}`;
       badge.style.color = '#38bdf8';
 
-      const batch = allMissing.slice(-2); // Берём самые свежие с конца списка
+      const batch = allMissing.slice(-2);
       const ids = batch.map(c => `"${c.id}"`).join(',');
       const res = await fetch(`${SUPABASE_URL}/rest/v1/countries?id=in.(${encodeURIComponent(ids)})&select=*`, { headers });
       if (!res.ok) break;
@@ -311,6 +399,7 @@ async function backgroundHydrateDetails() {
         if (idx >= 0) countries[idx] = full;
       });
       await saveLocalDB(countries);
+      renderFlagOfTheWeek();
       renderSidebar();
       if (!isEditing && fullRows.some(r => r.id === activeId)) {
         renderArticle(activeId);
@@ -334,7 +423,7 @@ async function openCountry(id) {
 
   renderArticle(id);
 
-  if (c._partial) {
+  if (c._partial || !c.flag) {
     try {
       const res = await fetch(`${SUPABASE_URL}/rest/v1/countries?id=eq.${encodeURIComponent(id)}&select=*`, { headers });
       if (res.ok) {
@@ -343,6 +432,7 @@ async function openCountry(id) {
           const idx = countries.findIndex(x => x.id === id);
           if (idx >= 0) countries[idx] = rows[0];
           await saveLocalDB(countries);
+          renderFlagOfTheWeek();
           renderSidebar();
           if (!isEditing && activeId === id) renderArticle(id);
         }
@@ -371,7 +461,7 @@ function renderSidebar() {
 
     const title = document.createElement('div');
     title.className = 'nav-title';
-    title.innerText = c.name;
+    title.innerText = (c.id === fotwId ? '👑 ' : '') + c.name;
 
     item.append(img, title);
     list.append(item);
@@ -406,6 +496,12 @@ function renderArticle(id) {
     ? `<button class="download-flag-btn" onclick="downloadFlag('${c.id}')">⬇ Скачать флаг</button>`
     : '';
 
+  const isWinner = c.id === fotwId;
+  const crownBadge = isWinner ? `<span class="crown-pill">👑 Флаг недели</span>` : '';
+  const crownBtn = isWinner
+    ? ''
+    : `<button class="btn btn-gold" onclick="setFlagOfTheWeek('${c.id}')">👑 В топ недели</button>`;
+
   const descText = c._partial
     ? 'Загружаем описание и флаг страны...'
     : escapeHtml(c.desc || 'Подробное описание пока не добавлено.');
@@ -414,10 +510,11 @@ function renderArticle(id) {
     <div class="wiki-container">
       <div class="wiki-header">
         <div>
-          <h1>${escapeHtml(c.name)}</h1>
+          <h1>${escapeHtml(c.name)} ${crownBadge}</h1>
           ${c.motto ? `<div class="wiki-subtitle">Девиз: «${escapeHtml(c.motto)}»</div>` : ''}
         </div>
-        <div style="display:flex; gap:8px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${crownBtn}
           <button class="btn btn-gray" onclick="checkAdminEdit('${c.id}')">✏️ Редактировать</button>
           <button class="btn btn-red" onclick="deleteCountry('${c.id}')">🗑 Удалить</button>
         </div>
@@ -479,7 +576,7 @@ function openEditor(id = null) {
         <div style="display:flex; flex-direction:column; gap:6px;">
           <label for="edFlagFile" class="btn btn-primary" style="display:inline-block; width:fit-content;">📁 Выбрать флаг с устройства</label>
           <input type="file" id="edFlagFile" accept="image/*" style="display:none" onchange="onFlagSelected(event)">
-          <span id="compressStatus" style="font-size:12px; color:#34d399;">Флаг сжимается до ~10 КБ и мгновенно улетает в облако</span>
+          <span id="compressStatus" style="font-size:12px; color:#34d399;">Флаг сжимается и мгновенно сохраняется</span>
         </div>
       </div>
 
@@ -550,6 +647,7 @@ async function saveCountry() {
 
   await saveLocalDB(countries);
   document.getElementById('storageBar').innerText = `Онлайн • Стран: ${countries.length}`;
+  renderFlagOfTheWeek();
   renderSidebar();
   renderArticle(activeId);
 
@@ -572,6 +670,7 @@ async function deleteCountry(id) {
   uploadQueue = uploadQueue.filter(x => x.id !== id);
   await saveLocalDB(countries);
   activeId = countries.length > 0 ? countries[0].id : null;
+  renderFlagOfTheWeek();
   renderSidebar();
   if (activeId) renderArticle(activeId);
   else renderEmpty();
@@ -604,8 +703,8 @@ async function importWiki(e) {
 
       for (let i = 0; i < imported.length; i++) {
         const item = imported[i];
-        if (!item || !item.name) continue;
-        bar.innerText = `Подготовка: ${i + 1} из ${imported.length}...`;
+        if (!item || !item.name || item.id === FOTW_CONFIG_ID) continue;
+        bar.innerText = `Импорт: ${i + 1} из ${imported.length}...`;
         const id = String(item.id || (Date.now() + i));
         const compressedFlag = item.flag ? await compressFlag(item.flag) : '';
         const cleanRow = {
@@ -630,12 +729,14 @@ async function importWiki(e) {
 
       await saveLocalDB(countries);
       if (!activeId && countries.length > 0) activeId = countries[0].id;
+      renderFlagOfTheWeek();
       renderSidebar();
       if (activeId) renderArticle(activeId);
       bar.innerText = `Онлайн • Стран: ${countries.length}`;
 
-      enqueueUpload(readyRows);
-      alert(`Добавлено ${readyRows.length} стран!`);
+      if (confirm(`Загружено ${readyRows.length} стран в память этого устройства!\n\nНажми ОК, если нужно также отправить их в облако для друзей (если ты просто переносишь бэкап на телефон — нажми Отмена).`)) {
+        enqueueUpload(readyRows);
+      }
     } catch (err) { alert('Ошибка: ' + err.message); }
   };
   reader.readAsText(file);
