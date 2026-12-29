@@ -126,15 +126,14 @@
 </div>
 <script>
 const SB_URL = ['https:/','kwqolggdddcjnkvxehaz.supabase.co'].join('/'), SB_KEY = 'sb_publishable_P8UMXJPrZHDgzdg1Io3lzw_MS6hksS4', IMGBB = '525186e8ca41d68936e9c0473ba3c23a';
-const CDN_TOPO_SCRIPT = ['https:/','cdn.jsdelivr.net','npm','topojson-client@3','dist','topojson-client.min.js'].join('/');
-const CDN_ADM1_TOPO = ['https:/','cdn.jsdelivr.net','npm','@highcharts','map-collection@2.3.1','custom','world-admin1.topo.json'].join('/');
-const CDN_ADM1_50M = ['https:/','cdn.jsdelivr.net','gh','nvkelso','natural-earth-vector@master','geojson','ne_50m_admin_1_states_provinces.geojson'].join('/');
+const CDN_UNPKG = ['https:/','unpkg.com','@highcharts','map-collection@2.3.1','custom','world-admin1.geo.json'].join('/');
+const CDN_JSD_HC = ['https:/','cdn.jsdelivr.net','npm','@highcharts','map-collection@2.3.1','custom','world-admin1.geo.json'].join('/');
 const CDN_WLD = ['https:/','cdn.jsdelivr.net','gh','johan','world.geo.json@master','countries.geo.json'].join('/');
-const PASS = '1234', FOTW_ID = '__flag_of_the_week__', PRES_ID = '__online_presence__', POL_ID = '__admin1_map_v4__';
+const PASS = '1234', FOTW_ID = '__flag_of_the_week__', PRES_ID = '__online_presence__', POL_ID = '__admin1_map_v5__';
 const SID = localStorage.getItem('wiki_sid') || ('u_' + Math.random().toString(36).slice(2, 9)); localStorage.setItem('wiki_sid', SID);
-let countries = [], regClaims = JSON.parse(localStorage.getItem('wiki_admin1_claims') || '{}'), manualFotw = localStorage.getItem('wiki_fotw_id') || '', savedNick = localStorage.getItem('wiki_nick') || '';
+let countries = [], regClaims = JSON.parse(localStorage.getItem('wiki_admin1_claims_v5') || '{}'), manualFotw = localStorage.getItem('wiki_fotw_id') || '', savedNick = localStorage.getItem('wiki_nick') || '';
 let liked = new Set(JSON.parse(localStorage.getItem('wiki_likes') || '[]')), activeId = null, isEd = false, edId = null, curFlag = '', upImg = false, upQ = [], runQ = false, bgDl = false;
-let regCache = null, worldCache = null, paintMode = false, vb = { x: 0, y: 0, w: 1000, h: 500 }, drag = null, wasDragged = false;
+let regCache = null, worldCache = null, isHCProj = false, paintMode = false, vb = { x: 0, y: 0, w: 1000, h: 500 }, drag = null, wasDragged = false;
 const hdr = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
 const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'), escA = s => String(s || '').replace(/"/g,'&quot;');
 const NEWS = [(a,b)=>'⚡ <b>Срочно:</b> '+a+' стягивает войска к границам '+b+'!', (a,b)=>'🤝 <b>Союз:</b> '+a+' и '+b+' подписали пакт.', (a,b)=>'🔥 <b>Ультиматум:</b> '+a+' выдвинула требования к '+b+'!'];
@@ -158,15 +157,15 @@ function togglePaintMode() {
   document.getElementById('mapStatus').innerText = paintMode ? 'Выбери державу, приблизь колёсиком и кликай по областям/штатам!' : 'Кликни по любой области с флагом, чтобы открыть державу';
   document.getElementById('mapCard').style.display = 'none';
 }
-function projX(lon) { return ((lon + 180) / 360) * 1000; }
-function projY(lat) { return ((90 - lat) / 180) * 500; }
 
-function geomToPath(geom) {
-  let d = '', minX = 9999, maxX = -9999, minY = 9999, maxY = -9999;
+function geomToPath(geom, hcMode) {
+  let d = '', minX = 999999, maxX = -999999, minY = 999999, maxY = -999999;
   const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
   polys.forEach(poly => poly.forEach(ring => {
-    ring.forEach(([lon, lat], i) => {
-      const x = +projX(lon).toFixed(2), y = +projY(lat).toFixed(2);
+    ring.forEach(([a, b], i) => {
+      // Highcharts использует координаты X в метрах/проекции (от -2000 до +12000) и Y вверх
+      const x = hcMode ? +((a + 2500) / 14).toFixed(2) : +(((a + 180) / 360) * 1000).toFixed(2);
+      const y = hcMode ? +((6500 - b) / 14).toFixed(2) : +(((90 - b) / 180) * 500).toFixed(2);
       d += (i === 0 ? 'M' : 'L') + x + ' ' + y;
       if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
     });
@@ -175,49 +174,31 @@ function geomToPath(geom) {
   return { d, minX, maxX, minY, maxY };
 }
 
-function loadScript(src) {
-  return new Promise(res => {
-    if (window.topojson) return res(true);
-    const s = document.createElement('script'); s.src = src; s.onload = () => res(true); s.onerror = () => res(false); document.head.append(s);
-  });
-}
-
 async function renderPoliticalMap() {
   const sel = document.getElementById('mapSel'), cur = sel.value;
   sel.innerHTML = '<option value="">-- Выбери свою державу --</option>' + countries.map(c => '<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
   if (cur) sel.value = cur;
 
   if (!regCache && !worldCache) {
-    document.getElementById('mapStatus').innerText = '⏳ Загружаем компактную карту всех регионов мира (2 МБ)...';
-    const hasTopo = await loadScript(CDN_TOPO_SCRIPT);
-    if (hasTopo && window.topojson) {
+    document.getElementById('mapStatus').innerText = '⏳ Загружаем полную карту всех 3 600+ регионов мира с CDN...';
+    for (const url of [CDN_JSD_HC, CDN_UNPKG]) {
       try {
-        const r = await fetch(CDN_ADM1_TOPO);
+        const r = await fetch(url);
         if (r.ok) {
-          const topo = await r.json();
-          const objKey = Object.keys(topo.objects || {})[0];
-          if (objKey) {
-            const geo = window.topojson.feature(topo, topo.objects[objKey]);
-            // Конвертируем координаты Highcharts в градусы lon/lat, если они в проекции, или оставляем
-            if (geo?.features?.length) {
-              const sample = geo.features[0]?.geometry?.coordinates?.[0]?.[0]?.[0];
-              if (Array.isArray(sample) && Math.abs(sample[0]) <= 180 && Math.abs(sample[1]) <= 90) regCache = geo;
-            }
+          const j = await r.json();
+          if (j?.features?.length) {
+            regCache = j;
+            const s = j.features[0]?.geometry?.coordinates?.[0]?.[0]?.[0];
+            isHCProj = Array.isArray(s) && (Math.abs(s[0]) > 180 || Math.abs(s[1]) > 90);
+            break;
           }
         }
       } catch(e){}
     }
     if (!regCache) {
-      try {
-        const r = await fetch(CDN_ADM1_50M);
-        if (r.ok) { const j = await r.json(); if (j?.features?.length) regCache = j; }
-      } catch(e){}
-    }
-    for (const url of ['world.json?v=' + Date.now(), CDN_WLD]) {
-      try {
-        const r = await fetch(url);
-        if (r.ok) { const j = await r.json(); if (j?.features?.length) { worldCache = j; break; } }
-      } catch(e){}
+      for (const url of ['world.json?v=' + Date.now(), CDN_WLD]) {
+        try { const r = await fetch(url); if (r.ok) { const j = await r.json(); if (j?.features?.length) { worldCache = j; isHCProj = false; break; } } } catch(e){}
+      }
     }
     if (!regCache && !worldCache) {
       document.getElementById('mapStatus').innerText = '❌ Не удалось загрузить контуры карты';
@@ -226,21 +207,18 @@ async function renderPoliticalMap() {
   }
 
   const features = [];
-  const coveredCountries = new Set();
   if (regCache && Array.isArray(regCache.features)) {
     regCache.features.forEach((f, idx) => {
       if (!f.geometry) return;
       const p = f.properties || {};
-      const rid = p.adm1_code || p['hc-key'] || p.iso_3166_2 || ('r_' + idx);
-      const rname = p.name_ru || p.name || p.gn_name || rid;
-      const cname = p.admin || p.geonunit || '';
-      if (p.adm0_a3) coveredCountries.add(p.adm0_a3);
+      const rid = p['hc-key'] || p.adm1_code || p.iso_3166_2 || ('r_' + idx);
+      const rname = p.name || p.name_ru || p.gn_name || rid;
+      const cname = p.country || p.admin || '';
       features.push({ rid, rname, cname, geom: f.geometry });
     });
-  }
-  if (worldCache && Array.isArray(worldCache.features)) {
+  } else if (worldCache && Array.isArray(worldCache.features)) {
     worldCache.features.forEach(f => {
-      if (!f.geometry || coveredCountries.has(f.id)) return;
+      if (!f.geometry) return;
       features.push({ rid: f.id, rname: f.properties?.name || f.id, cname: '', geom: f.geometry });
     });
   }
@@ -249,7 +227,7 @@ async function renderPoliticalMap() {
 
   const ownerBounds = {};
   const parsedList = features.map(item => {
-    const box = geomToPath(item.geom);
+    const box = geomToPath(item.geom, isHCProj);
     const cid = regClaims[item.rid];
     const own = cid ? countries.find(x => x.id === cid) : null;
     if (own) {
@@ -271,19 +249,12 @@ async function renderPoliticalMap() {
   });
   defsHtml += '</defs>';
 
-  let pathsHtml = '<rect x="-500" y="-250" width="2000" height="1000" fill="#0f172a"/>';
+  let pathsHtml = '<rect x="-1500" y="-1500" width="4000" height="4000" fill="#0f172a"/>';
   parsedList.forEach(({ rid, rname, cname, box, own }) => {
     const fill = own ? 'url(#pat_'+own.id+')' : '#263042';
     const fullLabel = cname && cname !== rname ? (rname + ' (' + cname + ')') : rname;
     pathsHtml += '<path class="reg-poly'+(own?' claimed':'')+'" data-rid="'+escA(rid)+'" data-rname="'+escA(fullLabel)+'" fill="'+fill+'" d="'+box.d+'"/>';
   });
-
-  let worldLinesHtml = '';
-  if (worldCache && Array.isArray(worldCache.features)) {
-    let wd = '';
-    worldCache.features.forEach(f => { if (f.geometry) wd += geomToPath(f.geometry).d; });
-    worldLinesHtml = '<path class="country-outline" d="'+wd+'"/>';
-  }
 
   let labelsHtml = '';
   Object.values(ownerBounds).forEach(({ c, minX, maxX, minY, maxY }) => {
@@ -292,7 +263,7 @@ async function renderPoliticalMap() {
   });
 
   const svg = document.getElementById('polSvg');
-  svg.innerHTML = defsHtml + pathsHtml + worldLinesHtml + labelsHtml;
+  svg.innerHTML = defsHtml + pathsHtml + labelsHtml;
   svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
   svg.querySelectorAll('.reg-poly').forEach(p => { p.onclick = () => { if (!wasDragged) onRegClick(p.dataset.rid, p.dataset.rname); }; });
 }
@@ -321,7 +292,7 @@ function onRegClick(rid, rname) {
 }
 
 function zoomMap(f) {
-  const nw = Math.max(20, Math.min(1000, vb.w / f)), nh = nw / 2;
+  const nw = Math.max(20, Math.min(1200, vb.w / f)), nh = nw / 2;
   vb.x += (vb.w - nw) / 2; vb.y += (vb.h - nh) / 2; vb.w = nw; vb.h = nh;
   document.getElementById('polSvg').setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
 }
@@ -340,7 +311,7 @@ window.onmousemove = e => {
 window.onmouseup = () => { drag = null; };
 
 function saveRegClaims() {
-  localStorage.setItem('wiki_admin1_claims', JSON.stringify(regClaims));
+  localStorage.setItem('wiki_admin1_claims_v5', JSON.stringify(regClaims));
   enqUp([{ id: POL_ID, name: '__ADMIN1__', desc: JSON.stringify(regClaims), created_at: 0 }]);
 }
 
@@ -383,7 +354,7 @@ async function syncAll(man = false) {
     const r = await fetch(SB_URL + '/rest/v1/countries?select=' + cols + '&order=id.asc', { headers: hdr }); if (!r.ok) throw 0;
     const rows = await r.json(), cfg = rows.find(x => x.id === FOTW_ID), pm = rows.find(x => x.id === POL_ID);
     if (cfg) { manualFotw = cfg.motto || ''; localStorage.setItem('wiki_fotw_id', manualFotw); }
-    if (pm?.desc) { try { regClaims = JSON.parse(pm.desc); localStorage.setItem('wiki_admin1_claims', pm.desc); } catch(e){} }
+    if (pm?.desc) { try { regClaims = JSON.parse(pm.desc); localStorage.setItem('wiki_admin1_claims_v5', pm.desc); } catch(e){} }
     const map = new Map(); countries.forEach(c => map.set(c.id, c));
     rows.filter(x => !x.id.startsWith('__')).forEach(it => {
       const ex = map.get(it.id); if (ex) { Object.assign(ex, it); if (!ex.flag) ex._nf = true; } else map.set(it.id, { ...it, _nf: true });
