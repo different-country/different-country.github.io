@@ -78,10 +78,10 @@
   .map-stage { flex:1; position:relative; overflow:hidden; cursor:grab; user-select:none; }
   .map-stage:active { cursor:grabbing; }
   #polSvg { width:100%; height:100%; display:block; }
-  .reg-poly { stroke:#475569; stroke-width:0.2; cursor:pointer; }
-  .reg-poly.claimed { stroke:#fcd34d; stroke-width:0.35; }
-  .reg-poly:hover { filter:brightness(1.28); stroke:#ffffff; stroke-width:0.45; }
-  .country-outline { fill:none; stroke:#94a3b8; stroke-width:0.6; pointer-events:none; }
+  .reg-poly { stroke:#475569; stroke-width:0.15; cursor:pointer; }
+  .reg-poly.claimed { stroke:#fcd34d; stroke-width:0.3; }
+  .reg-poly:hover { filter:brightness(1.28); stroke:#ffffff; stroke-width:0.4; }
+  .country-outline { fill:none; stroke:#94a3b8; stroke-width:0.55; pointer-events:none; }
   .map-zoom { position:absolute; bottom:16px; right:16px; display:flex; flex-direction:column; gap:5px; z-index:20; }
   .map-card { position:absolute; bottom:16px; left:16px; z-index:30; background:rgba(30,34,43,.96); border:1px solid var(--gl); border-radius:12px; padding:12px 14px; width:285px; box-shadow:0 10px 30px rgba(0,0,0,.6); display:none; }
   @media (max-width:850px) {
@@ -126,8 +126,8 @@
 </div>
 <script>
 const SB_URL = ['https:/','kwqolggdddcjnkvxehaz.supabase.co'].join('/'), SB_KEY = 'sb_publishable_P8UMXJPrZHDgzdg1Io3lzw_MS6hksS4', IMGBB = '525186e8ca41d68936e9c0473ba3c23a';
-const CDN_10M = ['https:/','cdn.jsdelivr.net','gh','nvkelso','natural-earth-vector@master','geojson','ne_10m_admin_1_states_provinces.geojson'].join('/');
-const CDN_10M_ALT = ['https:/','githack.com','nvkelso','natural-earth-vector','master','geojson','ne_10m_admin_1_states_provinces.geojson'].join('/');
+const CDN_10M = ['https:/','githack.com','nvkelso','natural-earth-vector','master','geojson','ne_10m_admin_1_states_provinces.geojson'].join('/');
+const CDN_10M_RAW = ['https:/','githubusercontent.com','nvkelso','natural-earth-vector','master','geojson','ne_10m_admin_1_states_provinces.geojson'].join('/');
 const CDN_50M = ['https:/','cdn.jsdelivr.net','gh','nvkelso','natural-earth-vector@master','geojson','ne_50m_admin_1_states_provinces.geojson'].join('/');
 const CDN_WLD = ['https:/','cdn.jsdelivr.net','gh','johan','world.geo.json@master','countries.geo.json'].join('/');
 const PASS = '1234', FOTW_ID = '__flag_of_the_week__', PRES_ID = '__online_presence__', POL_ID = '__admin1_map_v4__';
@@ -181,8 +181,8 @@ async function renderPoliticalMap() {
   if (cur) sel.value = cur;
 
   if (!regCache && !worldCache) {
-    document.getElementById('mapStatus').innerText = '⏳ Загружаем все 4 500+ регионов мира с CDN (5-10 сек)...';
-    for (const url of [CDN_10M, CDN_10M_ALT, CDN_50M]) {
+    document.getElementById('mapStatus').innerText = '⏳ Загружаем все 4 596 регионов мира (подожди 5-10 секунд)...';
+    for (const url of [CDN_10M, CDN_10M_RAW, CDN_50M]) {
       try {
         const r = await fetch(url);
         if (r.ok) { const j = await r.json(); if (j?.features?.length) { regCache = j; break; } }
