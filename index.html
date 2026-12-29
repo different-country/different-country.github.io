@@ -36,7 +36,6 @@
   .logo-title { font-size: 19px; font-weight: 800; letter-spacing: 0.2px; background: linear-gradient(135deg, #fde68a 0%, #f59e0b 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
   .live-badge { font-size: 11px; font-weight: 700; color: #34d399; background: rgba(16, 185, 129, 0.15); padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(52, 211, 153, 0.35); }
 
-  /* Золотая плашка Флаг недели */
   .fotw-card { position: relative; overflow: hidden; background: linear-gradient(135deg, #383022 0%, #2b303b 100%); border: 1px solid var(--gold-line); border-radius: 13px; padding: 11px 13px; cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22); transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1); display: flex; flex-direction: column; gap: 8px; }
   .fotw-card::after { content: ''; position: absolute; top: -50%; left: -70%; width: 45%; height: 200%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent); transform: rotate(25deg); animation: shine 5s infinite; pointer-events: none; }
   @keyframes shine { 0%, 55% { left: -70%; } 100% { left: 150%; } }
@@ -85,7 +84,6 @@
   .wiki-container { max-width: 1060px; margin: 0 auto; animation: slideFade 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
   @keyframes slideFade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* Лента новостей мира */
   .news-ticker { max-width: 1060px; margin: 0 auto 22px auto; background: var(--bg-card); border: 1px solid var(--line); border-left: 4px solid #f59e0b; border-radius: 12px; padding: 10px 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); }
   .news-badge { background: rgba(245, 158, 11, 0.16); color: var(--gold-1); border: 1px solid var(--gold-line); font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.5px; flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
   .news-badge::before { content: ''; width: 6px; height: 6px; background: #fbbf24; border-radius: 50%; animation: pulse 1.4s infinite; }
@@ -102,11 +100,11 @@
   .wiki-body { display: flex; gap: 28px; align-items: flex-start; }
   .wiki-text { flex: 1; font-size: 15.5px; line-height: 1.8; color: #e5e7eb; white-space: pre-wrap; background: var(--bg-card); padding: 24px 28px; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2); }
 
-  .infobox { width: 330px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; flex-shrink: 0; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25); transition: border-color 0.25s; }
+  .infobox { width: 340px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; flex-shrink: 0; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25); transition: border-color 0.25s; }
   .infobox:hover { border-color: var(--gold-line); }
   .infobox-title { background: #1d2028; padding: 14px; text-align: center; font-weight: 800; font-size: 16.5px; color: var(--gold-1); border-bottom: 1px solid var(--line); }
   .infobox-flag-wrap { padding: 16px; background: rgba(29, 32, 40, 0.65); text-align: center; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  .infobox-flag { max-width: 100%; max-height: 175px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); transition: transform 0.3s ease; }
+  .infobox-flag { max-width: 100%; max-height: 210px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); transition: transform 0.3s ease; image-rendering: -webkit-optimize-contrast; }
   .infobox-flag:hover { transform: scale(1.03); }
   .infobox-caption { font-size: 11.5px; color: var(--muted); font-weight: 600; }
   .download-flag-btn { padding: 8px 12px; font-size: 12.5px; background: var(--bg-input); color: var(--text); border: 1px solid var(--line); border-radius: 9px; cursor: pointer; font-weight: 700; width: 100%; transition: 0.2s; }
@@ -124,7 +122,7 @@
   .field input:focus, .field textarea:focus { border-color: var(--gold-1); }
   .field textarea { min-height: 155px; resize: vertical; line-height: 1.6; }
   .flag-upload-row { display: flex; align-items: center; gap: 16px; background: var(--bg-input); padding: 13px; border-radius: 12px; border: 1px dashed var(--gold-line); flex-wrap: wrap; }
-  .flag-preview { width: 112px; height: 72px; object-fit: cover; border-radius: 6px; border: 1px solid var(--gold-line); background: #1d2028; }
+  .flag-preview { width: 120px; height: 78px; object-fit: cover; border-radius: 6px; border: 1px solid var(--gold-line); background: #1d2028; }
   .empty-state { text-align: center; padding: 70px 20px; color: var(--muted); }
 
   @media (max-width: 850px) {
@@ -143,7 +141,7 @@
 <div class="sidebar">
   <div class="logo">
     <span class="logo-title">🌐 My Country Wiki</span>
-    <span class="live-badge" id="connBadge">⚡ Быстро</span>
+    <span class="live-badge" id="connBadge">⚡ HD Режим</span>
   </div>
   <div id="fotwContainer"></div>
   <div class="search-row">
@@ -261,20 +259,28 @@ async function saveLocalDB(list) {
   db.transaction('store', 'readwrite').objectStore('store').put(list, 'countries_list');
 }
 
-function compressFlag(dataUrl) {
+// HD-сжатие флага: до 800px по ширине и качество 0.88 (чёткие детали при весе ~50 КБ)
+function compressFlagHD(dataUrl) {
   return new Promise((resolve) => {
     if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) { resolve(dataUrl || ''); return; }
     const img = new Image();
     img.onload = () => {
       try {
-        const w = Math.min(260, img.width || 260);
-        const h = Math.round((img.height || 160) * (w / (img.width || 260)));
+        const w = Math.min(800, img.width || 800);
+        const h = Math.round((img.height || 500) * (w / (img.width || 800)));
         const canvas = document.createElement('canvas');
         canvas.width = w; canvas.height = h;
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#1d2028'; ctx.fillRect(0, 0, w, h);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/webp', 0.6));
+        const webp = canvas.toDataURL('image/webp', 0.88);
+        // Если исходник уже маленький (меньше 90 КБ) и не шире 800px — оставляем оригинал без потерь
+        if (dataUrl.length < 120000 && img.width <= 800) {
+          resolve(dataUrl);
+        } else {
+          resolve(webp);
+        }
       } catch (e) { resolve(dataUrl); }
     };
     img.onerror = () => resolve(dataUrl);
@@ -351,7 +357,7 @@ async function processUploadQueue() {
     await new Promise(r => setTimeout(r, 120));
   }
   isUploadingQueue = false;
-  badge.innerText = '● Онлайн'; badge.style.color = '#34d399';
+  badge.innerText = '● Онлайн HD'; badge.style.color = '#34d399';
 }
 
 async function syncLightIndex(manual = false) {
@@ -379,8 +385,8 @@ async function syncLightIndex(manual = false) {
 
     countries = Array.from(map.values()).sort((a, b) => (a.created_at || 0) - (b.created_at || 0));
     await saveLocalDB(countries);
-    badge.innerText = '● Онлайн'; badge.style.color = '#34d399';
-    document.getElementById('storageBar').innerText = `Онлайн • Стран: ${countries.length}`;
+    badge.innerText = '● Онлайн HD'; badge.style.color = '#34d399';
+    document.getElementById('storageBar').innerText = `Онлайн HD • Стран: ${countries.length}`;
 
     if (!document.getElementById('newsContainer').innerHTML) renderWorldNews();
     renderFlagOfTheWeek();
@@ -420,7 +426,7 @@ async function backgroundHydrateDetails() {
     }
   } catch (e) {}
   bgDownloading = false;
-  badge.innerText = '● Онлайн'; badge.style.color = '#34d399';
+  badge.innerText = '● Онлайн HD'; badge.style.color = '#34d399';
 }
 
 async function openCountry(id) {
@@ -481,7 +487,7 @@ function renderArticle(id) {
   const rows = [['Столица', c.capital], ['Форма правления', c.gov], ['Население', c.pop], ['Официальный язык', c.lang], ['Валюта', c.currency], ['Дата основания', c.founded]].filter(r => r[1] && r[1].trim() !== '');
   const tableHtml = rows.map(r => `<tr><td>${r[0]}</td><td>${escapeHtml(r[1])}</td></tr>`).join('');
   const flagSrc = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? c.flag : makePlaceholderFlag();
-  const downloadBtnHtml = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? `<button class="download-flag-btn" onclick="downloadFlag('${c.id}')">⬇ Скачать флаг</button>` : '';
+  const downloadBtnHtml = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? `<button class="download-flag-btn" onclick="downloadFlag('${c.id}')">⬇ Скачать флаг в HD</button>` : '';
   const winner = getCurrentWinner();
   const crownBadge = (winner && c.id === winner.id) ? `<span class="crown-pill">👑 Флаг недели</span>` : '';
   const likesCount = Number(c.likes) || 0;
@@ -519,7 +525,7 @@ function downloadFlag(id) {
   if (!c || !c.flag) return;
   const a = document.createElement('a');
   a.href = c.flag; a.target = '_blank';
-  a.download = `flag_${c.name.replace(/[^a-zA-Zа-яА-Я0-9_-]/g, '_')}.webp`;
+  a.download = `flag_${c.name.replace(/[^a-zA-Zа-яА-Я0-9_-]/g, '_')}_HD.webp`;
   a.click();
 }
 
@@ -539,9 +545,9 @@ function openEditor(id = null) {
       <div class="flag-upload-row">
         <img id="edFlagPreview" class="flag-preview" src="${currentFlagData || makePlaceholderFlag()}">
         <div style="display:flex; flex-direction:column; gap:6px;">
-          <label for="edFlagFile" class="btn btn-primary" style="display:inline-block; width:fit-content;">📁 Выбрать флаг с устройства</label>
+          <label for="edFlagFile" class="btn btn-primary" style="display:inline-block; width:fit-content;">📁 Выбрать HD-флаг с устройства</label>
           <input type="file" id="edFlagFile" accept="image/*" style="display:none" onchange="onFlagSelected(event)">
-          <span style="font-size:12px; color:#34d399;">Флаг сжимается и мгновенно сохраняется</span>
+          <span style="font-size:12px; color:#34d399;">Сохраняется в высоком качестве (до 800px HD)</span>
         </div>
       </div>
       <div class="form-grid">
@@ -557,7 +563,7 @@ function openEditor(id = null) {
       <div class="field"><label>Подробное описание страны</label><textarea id="edDesc" placeholder="История, география, армия, союзники...">${c ? escapeHtml(c.desc) : ''}</textarea></div>
       <div style="display:flex; gap:10px; justify-content:flex-end;">
         <button class="btn btn-gray" onclick="cancelEdit()">Отмена</button>
-        <button class="btn btn-primary" onclick="saveCountry()">🚀 Опубликовать для всех</button>
+        <button class="btn btn-primary" onclick="saveCountry()">🚀 Опубликовать в HD</button>
       </div>
     </div>`;
 }
@@ -567,7 +573,7 @@ function onFlagSelected(e) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = async (ev) => {
-    currentFlagData = await compressFlag(ev.target.result);
+    currentFlagData = await compressFlagHD(ev.target.result);
     const prev = document.getElementById('edFlagPreview');
     if (prev) prev.src = currentFlagData;
   };
@@ -579,7 +585,7 @@ async function saveCountry() {
   if (!name) { alert('Введи название страны!'); return; }
   const id = editingId || String(Date.now());
   const existing = editingId ? countries.find(x => x.id === editingId) : null;
-  const finalFlag = currentFlagData.startsWith('data:') ? await compressFlag(currentFlagData) : currentFlagData;
+  const finalFlag = currentFlagData.startsWith('data:') ? await compressFlagHD(currentFlagData) : currentFlagData;
   const row = {
     id, name,
     motto: document.getElementById('edMotto').value.trim(),
@@ -598,7 +604,7 @@ async function saveCountry() {
   const idx = countries.findIndex(x => x.id === row.id);
   if (idx >= 0) countries[idx] = row; else countries.push(row);
   await saveLocalDB(countries);
-  document.getElementById('storageBar').innerText = `Онлайн • Стран: ${countries.length}`;
+  document.getElementById('storageBar').innerText = `Онлайн HD • Стран: ${countries.length}`;
   renderFlagOfTheWeek(); renderSidebar(); renderArticle(activeId);
   enqueueUpload([row]);
 }
@@ -621,7 +627,7 @@ function exportWiki() {
   const blob = new Blob([JSON.stringify(countries, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'backup_my_country_wiki.json';
+  a.download = 'backup_my_country_wiki_HD.json';
   a.click();
 }
 
@@ -639,12 +645,12 @@ async function importWiki(e) {
       for (let i = 0; i < imported.length; i++) {
         const item = imported[i];
         if (!item || !item.name || item.id === FOTW_CONFIG_ID) continue;
-        bar.innerText = `Импорт: ${i + 1} из ${imported.length}...`;
+        bar.innerText = `Импорт HD: ${i + 1} из ${imported.length}...`;
         const id = String(item.id || (Date.now() + i));
         const cleanRow = {
           id, name: String(item.name), motto: item.motto || '', capital: item.capital || '', gov: item.gov || '',
           pop: item.pop || '', currency: item.currency || '', lang: item.lang || '', founded: item.founded || '',
-          desc: item.desc || item.description || '', flag: item.flag ? await compressFlag(item.flag) : '',
+          desc: item.desc || item.description || '', flag: item.flag ? await compressFlagHD(item.flag) : '',
           likes: Number(item.likes) || 0, created_at: Number(item.created_at) || (Date.now() + i)
         };
         const idx = countries.findIndex(x => x.id === id);
@@ -655,7 +661,7 @@ async function importWiki(e) {
       if (!activeId && countries.length > 0) activeId = countries[0].id;
       renderWorldNews(); renderFlagOfTheWeek(); renderSidebar();
       if (activeId) renderArticle(activeId);
-      bar.innerText = `Онлайн • Стран: ${countries.length}`;
+      bar.innerText = `Онлайн HD • Стран: ${countries.length}`;
       if (confirm(`Загружено ${readyRows.length} стран в память устройства!\n\nНажми ОК, если нужно отправить их в облако для друзей (или Отмена, если просто переносишь бэкап на телефон).`)) enqueueUpload(readyRows);
     } catch (err) { alert('Ошибка: ' + err.message); }
   };
