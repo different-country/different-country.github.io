@@ -170,14 +170,14 @@ function compressFlag(dataUrl) {
     const img = new Image();
     img.onload = () => {
       try {
-        const w = Math.min(280, img.width || 280);
-        const h = Math.round((img.height || 170) * (w / (img.width || 280)));
+        const w = Math.min(260, img.width || 260);
+        const h = Math.round((img.height || 160) * (w / (img.width || 260)));
         const canvas = document.createElement('canvas');
         canvas.width = w; canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, w, h);
         ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/webp', 0.62));
+        resolve(canvas.toDataURL('image/webp', 0.6));
       } catch (e) {
         resolve(dataUrl);
       }
@@ -215,7 +215,7 @@ async function processUploadQueue() {
     badge.innerText = `● В облако: ост. ${uploadQueue.length}`;
     badge.style.color = '#fbbf24';
 
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    for (let attempt = 1; attempt <= 4; attempt++) {
       try {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/countries`, {
           method: 'POST',
@@ -273,8 +273,12 @@ async function syncLightIndex(manual = false) {
         activeId = countries[0].id;
       }
       renderSidebar();
-      openCountry(activeId);
-      backgroundHydrateDetails();
+      const hasNew = countries.some(c => c._partial);
+      if (hasNew) {
+        backgroundHydrateDetails();
+      } else if (!isEditing) {
+        renderArticle(activeId);
+      }
     } else {
       renderSidebar();
       renderEmpty();
@@ -282,24 +286,23 @@ async function syncLightIndex(manual = false) {
   } catch (err) {
     badge.innerText = countries.length > 0 ? '⚡ Из памяти' : '● Слабая сеть';
     badge.style.color = countries.length > 0 ? '#38bdf8' : '#f87171';
-    if (countries.length === 0) {
-      document.getElementById('mainContent').innerHTML = `
-        <div class="empty-state">
-          <h3>Медленный интернет до облака</h3>
-          <p>Если на телефоне включен VPN/обход — выключи его, или нажми <b>«🔄 Синхр.»</b>.</p>
-        </div>`;
-    }
   }
 }
 
+// Качаем новые флаги С КОНЦА СПИСКА (свежие страны прилетают первыми за 1 секунду!)
 async function backgroundHydrateDetails() {
   if (bgDownloading) return;
   bgDownloading = true;
+  const badge = document.getElementById('connBadge');
   try {
     while (true) {
-      const missing = countries.filter(c => c._partial).slice(0, 3);
-      if (missing.length === 0) break;
-      const ids = missing.map(c => `"${c.id}"`).join(',');
+      const allMissing = countries.filter(c => c._partial);
+      if (allMissing.length === 0) break;
+      badge.innerText = `● Качаем новые: ${allMissing.length}`;
+      badge.style.color = '#38bdf8';
+
+      const batch = allMissing.slice(-2); // Берём самые свежие с конца списка
+      const ids = batch.map(c => `"${c.id}"`).join(',');
       const res = await fetch(`${SUPABASE_URL}/rest/v1/countries?id=in.(${encodeURIComponent(ids)})&select=*`, { headers });
       if (!res.ok) break;
       const fullRows = await res.json();
@@ -312,10 +315,12 @@ async function backgroundHydrateDetails() {
       if (!isEditing && fullRows.some(r => r.id === activeId)) {
         renderArticle(activeId);
       }
-      await new Promise(r => setTimeout(r, 250));
+      await new Promise(r => setTimeout(r, 200));
     }
   } catch (e) {}
   bgDownloading = false;
+  badge.innerText = '● Онлайн';
+  badge.style.color = '#34d399';
 }
 
 async function openCountry(id) {
@@ -474,7 +479,7 @@ function openEditor(id = null) {
         <div style="display:flex; flex-direction:column; gap:6px;">
           <label for="edFlagFile" class="btn btn-primary" style="display:inline-block; width:fit-content;">📁 Выбрать флаг с устройства</label>
           <input type="file" id="edFlagFile" accept="image/*" style="display:none" onchange="onFlagSelected(event)">
-          <span id="compressStatus" style="font-size:12px; color:#34d399;">Флаг применяется мгновенно</span>
+          <span id="compressStatus" style="font-size:12px; color:#34d399;">Флаг сжимается до ~10 КБ и мгновенно улетает в облако</span>
         </div>
       </div>
 
@@ -642,7 +647,7 @@ function escapeAttr(str) { return String(str || '').replace(/"/g,'&quot;'); }
 (async () => {
   await loadLocalDB();
   syncLightIndex();
-  setInterval(() => syncLightIndex(), 30000);
+  setInterval(() => syncLightIndex(), 20000);
 })();
 </script>
 </body>
