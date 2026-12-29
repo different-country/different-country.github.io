@@ -82,6 +82,7 @@
   .map-zoom{position:absolute;bottom:18px;right:18px;display:flex;flex-direction:column;gap:7px;z-index:20}
   .map-card{position:absolute;bottom:18px;left:18px;z-index:30;background:rgba(18,22,31,.94);backdrop-filter:blur(16px);border:1px solid var(--gl);border-radius:14px;padding:14px 16px;width:300px;box-shadow:0 16px 40px rgba(0,0,0,.75);display:none;animation:fadeUp .24s ease-out}
   .map-hover-pill{position:absolute;top:14px;left:18px;z-index:25;background:rgba(15,23,42,.88);backdrop-filter:blur(10px);border:1px solid rgba(252,211,77,.3);color:#f8fafc;padding:6px 14px;border-radius:20px;font-size:12px;pointer-events:none}
+  .map-tip{position:fixed;z-index:50;background:rgba(12,16,24,.94);backdrop-filter:blur(8px);border:1px solid rgba(252,211,77,.45);color:#f8fafc;padding:4px 9px;border-radius:8px;font-size:11px;line-height:1.35;pointer-events:none;display:none;box-shadow:0 6px 18px rgba(0,0,0,.65);white-space:nowrap}
   @media(max-width:850px){body{flex-direction:column;height:auto;overflow-y:auto}.sidebar{width:100%;max-height:48vh}#mapView{height:72vh}.wiki-body{flex-direction:column-reverse}.infobox,.form-grid{width:100%;grid-template-columns:1fr}}
 </style>
 </head>
@@ -102,7 +103,7 @@
   <div class="content" id="wikiView"><div id="newsContainer"></div><div id="mainContent"><div style="text-align:center;padding:50px;color:var(--mut)"><h2>Загружаем...</h2></div></div></div>
   <div id="mapView">
     <div class="map-bar"><button class="btn btn-gray" id="paintModeBtn" onclick="togglePaintMode()">👁 Режим просмотра</button><select class="map-select" id="mapSel" style="display:none" onchange="onMapCountryChange()"></select><select class="map-select" id="puppetSel" style="display:none" onchange="onPuppetChange()"></select><button class="btn btn-gold" id="fillCountryBtn" style="display:none" onclick="toggleFillCountry()">🌍 Вся страна: ВЫКЛ</button><button class="btn btn-gold" id="capModeBtn" style="display:none" onclick="toggleCapMode()">⭐ Столица: ВЫКЛ</button><button class="btn btn-gold" id="realPupBtn" style="display:none" onclick="toggleRealPupMode()">👑 Марионетка (страна): ВЫКЛ</button><button class="btn btn-primary" id="autoClaimBtn" style="display:none" onclick="autoClaimFromText()">✨ Авто по описанию</button><button class="btn btn-red" id="clearCountryBtn" style="display:none" onclick="clearCountryMap()">🗑 Очистить страну</button><span id="mapStatus" style="font-size:12px;color:#cbd5e1">Загружаем карту...</span></div>
-    <div class="map-stage" id="mapStage"><div class="map-hover-pill" id="hoverPill">Наведи на регион</div><svg id="polSvg" viewBox="40 20 920 430"></svg><div class="map-zoom"><button class="btn btn-gray" onclick="zoomMap(1.5)">➕</button><button class="btn btn-gray" onclick="zoomMap(0.66)">➖</button><button class="btn btn-gray" onclick="resetZoom()">🎯</button></div><div class="map-card" id="mapCard"></div></div>
+    <div class="map-stage" id="mapStage"><div class="map-hover-pill" id="hoverPill">Наведи на регион</div><div class="map-tip" id="mapTip"></div><svg id="polSvg" viewBox="40 20 920 430"></svg><div class="map-zoom"><button class="btn btn-gray" onclick="zoomMap(1.5)">➕</button><button class="btn btn-gray" onclick="zoomMap(0.66)">➖</button><button class="btn btn-gray" onclick="resetZoom()">🎯</button></div><div class="map-card" id="mapCard"></div></div>
   </div>
 </div>
 <script>
@@ -249,41 +250,45 @@ function drawSvg(){
   });
   paths+='</g>';
   const brd=worldOutlineD?'<path class="country-border" d="'+worldOutlineD+'"/>':'';
-  let lbls='',stars='';
+  let stars='';
   Object.entries(capitals).forEach(([cid,rid])=>{
     const own=countries.find(x=>x.id===cid),it=cachedRegions.find(x=>x.rid===rid);
     if(!own||!it)return;
     const cx=+((it.minX+it.maxX)/2).toFixed(2),cy=+((it.minY+it.maxY)/2).toFixed(2);
-    const capName=own.capital||it.rname;
-    stars+='<circle cx="'+cx+'" cy="'+cy+'" r="1.15" fill="#fde047" stroke="#090d16" stroke-width="0.35" style="pointer-events:none"/>';
-    stars+='<text x="'+cx+'" y="'+(cy-1.6).toFixed(2)+'" font-size="2.1" font-weight="800" fill="#fde047" text-anchor="middle" stroke="#090d16" stroke-width="0.6" paint-order="stroke" style="pointer-events:none">⭐ '+esc(capName)+'</text>';
-  });
-  Object.values(ob).forEach(({c,minX,maxX,minY,maxY})=>{
-    const cx=+((minX+maxX)/2).toFixed(1),cy=+((minY+maxY)/2).toFixed(1);
-    const fs=Math.max(1.8,Math.min(4.2,+(Math.max(maxX-minX,maxY-minY)*0.085).toFixed(1)));
-    const over=puppets[c.id]?countries.find(x=>x.id===puppets[c.id]):null;
-    const title=over?(c.name+' ('+over.name+')'):c.name;
-    lbls+='<text x="'+cx+'" y="'+cy+'" font-size="'+fs+'" font-weight="800" fill="#fff" text-anchor="middle" stroke="#090d16" stroke-width="'+(fs*0.28).toFixed(2)+'" paint-order="stroke" style="pointer-events:none">'+esc(title)+'</text>';
-  });
-  Object.values(rpBoxes).forEach(({over,cname,minX,maxX,minY,maxY})=>{
-    const cx=+((minX+maxX)/2).toFixed(1),cy=+((minY+maxY)/2).toFixed(1);
-    const fs=Math.max(1.6,Math.min(3.6,+(Math.max(maxX-minX,maxY-minY)*0.08).toFixed(1)));
-    lbls+='<text x="'+cx+'" y="'+cy+'" font-size="'+fs+'" font-weight="800" fill="#fde68a" text-anchor="middle" stroke="#090d16" stroke-width="'+(fs*0.28).toFixed(2)+'" paint-order="stroke" style="pointer-events:none">'+esc(cname+' ('+over.name+')')+'</text>';
+    stars+='<circle cx="'+cx+'" cy="'+cy+'" r="0.85" fill="#fde047" stroke="#090d16" stroke-width="0.28" style="pointer-events:none"/>';
   });
   const svg=document.getElementById('polSvg');
-  svg.innerHTML=defs+paths+brd+lbls+stars;
+  svg.innerHTML=defs+paths+brd+stars;
   svg.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);
-  const pill=document.getElementById('hoverPill');
+  const pill=document.getElementById('hoverPill'),tip=document.getElementById('mapTip');
   svg.querySelectorAll('.reg-poly').forEach(p=>{
-    p.onmouseenter=()=>{
+    p.onmouseenter=e=>{
       const it=cachedRegions.find(x=>x.rid===p.dataset.rid);
       const rpOver=it&&realPuppets[it.a3]?countries.find(x=>x.id===realPuppets[it.a3]):null;
       const cid=regClaims[p.dataset.rid],own=cid?countries.find(x=>x.id===cid):null;
       const isCap=own&&capitals[cid]===p.dataset.rid;
       const over=own&&puppets[cid]?countries.find(x=>x.id===puppets[cid]):null;
-      if(rpOver){pill.innerHTML='📍 <b>'+esc(p.dataset.rname)+'</b> — <span style="color:#fbbf24;font-weight:800">👑 Марионетка державы '+esc(rpOver.name)+'</span>';return;}
-      pill.innerHTML='📍 <b>'+esc(p.dataset.rname)+'</b>'+(own?' — <span style="color:#fcd34d;font-weight:800">'+(isCap?'⭐ ':'👑 ')+esc(own.name)+(over?' (марионетка '+esc(over.name)+')':'')+'</span>':' <span style="color:#94a3b8">(свободно)</span>');
+      if(rpOver){
+        pill.innerHTML='📍 <b>'+esc(p.dataset.rname)+'</b> — <span style="color:#fbbf24;font-weight:800">👑 Марионетка державы '+esc(rpOver.name)+'</span>';
+        tip.innerHTML='<b style="color:#fde68a">'+esc(it.cname||p.dataset.rname)+'</b> • 👑 '+esc(rpOver.name);
+      }else if(own){
+        const capTxt=isCap?(' • ⭐ '+(own.capital||it.rname)):'';
+        const pupTxt=over?(' (марионетка '+over.name+')'):'';
+        pill.innerHTML='📍 <b>'+esc(p.dataset.rname)+'</b> — <span style="color:#fcd34d;font-weight:800">'+(isCap?'⭐ ':'👑 ')+esc(own.name)+esc(pupTxt)+'</span>';
+        tip.innerHTML='<b style="color:#fcd34d">'+esc(own.name)+'</b>'+esc(pupTxt)+esc(capTxt)+'<br><span style="color:#94a3b8">'+esc(p.dataset.rname)+'</span>';
+      }else{
+        pill.innerHTML='📍 <b>'+esc(p.dataset.rname)+'</b> <span style="color:#94a3b8">(свободно)</span>';
+        tip.innerHTML=esc(p.dataset.rname);
+      }
+      tip.style.display='block';
+      tip.style.left=(e.clientX+12)+'px';
+      tip.style.top=(e.clientY+12)+'px';
     };
+    p.onmousemove=e=>{
+      tip.style.left=(e.clientX+12)+'px';
+      tip.style.top=(e.clientY+12)+'px';
+    };
+    p.onmouseleave=()=>{tip.style.display='none';};
     p.onclick=()=>{if(!wasDragged)onRegClick(p.dataset.rid,p.dataset.rname);};
   });
 }
