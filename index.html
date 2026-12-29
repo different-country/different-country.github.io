@@ -5,95 +5,78 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>My Country Wiki</title>
 <style>
-  :root { --bg:#22262e; --side:#1e222b; --card:#2b303b; --inp:#1d2028; --ln:rgba(255,255,255,.1); --gl:rgba(234,179,8,.5); --g1:#fcd34d; --txt:#f3f4f6; --mut:#9ca3af; }
-  * { box-sizing:border-box; font-family:'Segoe UI',system-ui,sans-serif; }
-  body { margin:0; background:var(--bg); color:var(--txt); display:flex; height:100vh; overflow:hidden; }
-  ::-webkit-scrollbar { width:6px; } ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.2); border-radius:8px; }
-  .sidebar { width:330px; background:var(--side); border-right:1px solid var(--ln); display:flex; flex-direction:column; padding:11px; gap:7px; flex-shrink:0; }
-  .logo { display:flex; align-items:center; justify-content:space-between; padding-bottom:6px; border-bottom:1px solid var(--ln); }
-  .logo-title { font-size:16.5px; font-weight:800; color:var(--g1); }
-  .online-pill { font-size:11px; font-weight:800; color:#6ee7b7; background:rgba(16,185,129,.18); padding:2px 7px; border-radius:20px; border:1px solid rgba(52,211,153,.4); }
-  .live-badge { font-size:10.5px; font-weight:700; color:#38bdf8; background:rgba(56,189,248,.14); padding:2px 7px; border-radius:20px; border:1px solid rgba(56,189,248,.35); }
-  .fotw-card { background:linear-gradient(135deg,#383022,#2b303b); border:1px solid var(--gl); border-radius:10px; padding:8px 10px; cursor:pointer; display:flex; flex-direction:column; gap:4px; }
-  .fotw-label { font-size:10px; font-weight:800; text-transform:uppercase; color:var(--g1); display:flex; justify-content:space-between; }
-  .fotw-main { display:flex; align-items:center; gap:9px; }
-  .fotw-flag { width:50px; height:32px; object-fit:cover; border-radius:4px; border:1px solid var(--gl); background:var(--inp); flex-shrink:0; }
-  .fotw-name { font-weight:700; font-size:13.5px; color:#fefce8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .fotw-sub { font-size:11px; color:#fde68a; opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .authors-box { background:var(--inp); border:1px solid var(--ln); border-radius:9px; padding:6px 8px; display:flex; flex-direction:column; gap:4px; }
-  .authors-head { display:flex; justify-content:space-between; font-size:10px; font-weight:800; color:var(--g1); text-transform:uppercase; }
-  .authors-list { display:flex; flex-wrap:wrap; gap:4px; max-height:44px; overflow-y:auto; }
-  .author-chip { font-size:11px; background:var(--card); border:1px solid var(--ln); color:#e5e7eb; padding:2px 7px; border-radius:10px; cursor:pointer; }
-  .search-row { display:flex; gap:5px; }
-  .search-box { flex:1; padding:7px 10px; border-radius:8px; border:1px solid var(--ln); background:var(--inp); color:var(--txt); font-size:13px; outline:none; }
-  .dice-btn { padding:0 10px; border-radius:8px; border:1px solid var(--ln); background:var(--card); color:var(--g1); font-size:15px; cursor:pointer; }
-  .btn { padding:7px 11px; border-radius:8px; border:none; font-weight:700; cursor:pointer; font-size:12.5px; text-align:center; }
-  .btn:hover { filter:brightness(1.08); } .btn:disabled { opacity:.6; cursor:not-allowed; }
-  .btn-primary { background:linear-gradient(135deg,#f59e0b,#d97706); color:#18181b; font-weight:800; }
-  .btn-green { background:#059669; color:#fff; } .btn-gold { background:rgba(252,211,77,.14); color:var(--g1); border:1px solid var(--gl); }
-  .btn-gray { background:var(--card); color:var(--txt); border:1px solid var(--ln); } .btn-red { background:rgba(244,63,94,.18); color:#fda4af; border:1px solid rgba(244,63,94,.35); }
-  .like-btn { width:100%; padding:8px 11px; border-radius:8px; border:1px solid var(--gl); background:rgba(252,211,77,.12); color:var(--g1); font-weight:700; font-size:13px; cursor:pointer; }
-  .like-btn.liked { background:linear-gradient(135deg,#f59e0b,#d97706); color:#18181b; font-weight:800; }
-  .country-list { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:4px; }
-  .nav-item { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:8px; cursor:pointer; background:rgba(43,48,59,.7); border:1px solid transparent; }
-  .nav-item:hover { background:#343a46; } .nav-item.active { background:rgba(245,158,11,.2); border-color:#f59e0b; }
-  .nav-flag { width:35px; height:23px; object-fit:cover; border-radius:4px; border:1px solid rgba(255,255,255,.18); background:var(--inp); flex-shrink:0; }
-  .nav-title { font-weight:600; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; }
-  .nav-likes { font-size:10.5px; color:var(--g1); font-weight:700; background:rgba(252,211,77,.14); padding:2px 5px; border-radius:6px; }
-  .bottom-tools { display:flex; flex-direction:column; gap:4px; padding-top:6px; border-top:1px solid var(--ln); }
-  .bottom-row { display:flex; gap:5px; } .bottom-row button { flex:1; font-size:11.5px; padding:6px; }
-  .storage-bar { font-size:11px; color:var(--mut); text-align:center; }
-  .main-wrap { flex:1; display:flex; flex-direction:column; overflow:hidden; }
-  .top-tabs { display:flex; align-items:center; gap:8px; padding:9px 20px; background:var(--inp); border-bottom:1px solid var(--ln); flex-shrink:0; }
-  .tab-btn { padding:7px 15px; border-radius:8px; border:1px solid var(--ln); background:var(--card); color:var(--txt); font-weight:700; font-size:13px; cursor:pointer; }
-  .tab-btn.active { background:linear-gradient(135deg,#f59e0b,#d97706); color:#18181b; border-color:#f59e0b; font-weight:800; }
-  .content { flex:1; overflow-y:auto; padding:16px 26px; }
-  .wiki-container { max-width:1040px; margin:0 auto; }
-  .news-ticker { max-width:1040px; margin:0 auto 14px auto; background:var(--card); border:1px solid var(--ln); border-left:4px solid #f59e0b; border-radius:10px; padding:8px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
-  .news-badge { background:rgba(245,158,11,.16); color:var(--g1); border:1px solid var(--gl); font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:6px; text-transform:uppercase; }
-  .news-text { flex:1; font-size:13px; color:#e5e7eb; } .news-link { color:var(--g1); font-weight:700; cursor:pointer; text-decoration:underline; }
-  .wiki-header { border-bottom:1px solid var(--ln); padding-bottom:12px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:flex-end; gap:10px; flex-wrap:wrap; }
-  .wiki-header h1 { margin:0; font-size:26px; font-weight:800; color:#fff; display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
-  .crown-pill { font-size:11px; background:rgba(245,158,11,.2); color:var(--g1); border:1px solid var(--gl); padding:3px 9px; border-radius:20px; }
-  .wiki-subtitle { color:var(--g1); font-size:13.5px; margin-top:4px; font-style:italic; }
-  .wiki-body { display:flex; gap:20px; align-items:flex-start; }
-  .wiki-text { flex:1; font-size:14.5px; line-height:1.72; color:#e5e7eb; white-space:pre-wrap; background:var(--card); padding:18px 22px; border-radius:13px; border:1px solid var(--ln); }
-  .infobox { width:310px; background:var(--card); border:1px solid var(--ln); border-radius:13px; overflow:hidden; flex-shrink:0; }
-  .infobox-title { background:var(--inp); padding:11px; text-align:center; font-weight:800; font-size:15px; color:var(--g1); border-bottom:1px solid var(--ln); }
-  .infobox-flag-wrap { padding:13px; background:rgba(29,32,40,.7); text-align:center; border-bottom:1px solid var(--ln); display:flex; flex-direction:column; align-items:center; gap:8px; }
-  .infobox-flag { max-width:100%; max-height:185px; border-radius:7px; border:1px solid rgba(255,255,255,.2); }
-  .infobox-table { width:100%; border-collapse:collapse; font-size:13px; }
-  .infobox-table td { padding:8px 11px; border-bottom:1px solid var(--ln); vertical-align:top; }
-  .infobox-table td:first-child { font-weight:700; color:var(--mut); width:42%; }
-  .editor-card { background:var(--card); border:1px solid var(--ln); border-radius:13px; padding:18px; max-width:780px; margin:0 auto; display:flex; flex-direction:column; gap:12px; }
-  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .field { display:flex; flex-direction:column; gap:4px; } .field label { font-size:11.5px; font-weight:700; color:var(--mut); }
-  .field input, .field textarea { padding:8px 10px; border-radius:8px; border:1px solid var(--ln); background:var(--inp); color:var(--txt); font-size:13.5px; outline:none; }
-  .field textarea { min-height:135px; resize:vertical; line-height:1.5; }
-  .flag-upload-row { display:flex; align-items:center; gap:13px; background:var(--inp); padding:10px; border-radius:10px; border:1px dashed var(--gl); flex-wrap:wrap; }
-  .flag-preview { width:105px; height:68px; object-fit:cover; border-radius:5px; border:1px solid var(--gl); }
-  #mapView { display:none; flex:1; flex-direction:column; overflow:hidden; background:#0f172a; }
-  .map-bar { display:flex; align-items:center; gap:8px; padding:8px 16px; background:var(--card); border-bottom:1px solid var(--ln); flex-wrap:wrap; z-index:10; }
-  .map-select { padding:6px 10px; border-radius:8px; border:1px solid var(--gl); background:var(--inp); color:var(--txt); font-size:13px; max-width:250px; outline:none; }
-  .map-stage { flex:1; position:relative; overflow:hidden; cursor:grab; user-select:none; }
-  .map-stage:active { cursor:grabbing; }
-  #polSvg { width:100%; height:100%; display:block; }
-  .reg-poly { stroke:#475569; stroke-width:0.15; cursor:pointer; }
-  .reg-poly.claimed { stroke:#fcd34d; stroke-width:0.3; }
-  .reg-poly:hover { filter:brightness(1.28); stroke:#ffffff; stroke-width:0.4; }
-  .map-zoom { position:absolute; bottom:16px; right:16px; display:flex; flex-direction:column; gap:5px; z-index:20; }
-  .map-card { position:absolute; bottom:16px; left:16px; z-index:30; background:rgba(30,34,43,.96); border:1px solid var(--gl); border-radius:12px; padding:12px 14px; width:285px; box-shadow:0 10px 30px rgba(0,0,0,.6); display:none; }
-  @media (max-width:850px) {
-    body { flex-direction:column; height:auto; min-height:100vh; overflow-y:auto; }
-    .sidebar { width:100%; border-right:none; border-bottom:1px solid var(--ln); max-height:48vh; }
-    .content { padding:12px; overflow-y:visible; } #mapView { height:72vh; }
-    .wiki-body { flex-direction:column-reverse; gap:14px; } .infobox, .form-grid { width:100%; grid-template-columns:1fr; }
-  }
+  :root{--bg:#22262e;--side:#1e222b;--card:#2b303b;--inp:#1d2028;--ln:rgba(255,255,255,.1);--gl:rgba(234,179,8,.5);--g1:#fcd34d;--txt:#f3f4f6;--mut:#9ca3af}
+  *{box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--txt);display:flex;height:100vh;overflow:hidden}
+  ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:8px}
+  .sidebar{width:320px;background:var(--side);border-right:1px solid var(--ln);display:flex;flex-direction:column;padding:10px;gap:7px;flex-shrink:0}
+  .logo{display:flex;align-items:center;justify-content:space-between;padding-bottom:6px;border-bottom:1px solid var(--ln)}
+  .logo-title{font-size:16px;font-weight:800;color:var(--g1)}
+  .online-pill{font-size:11px;font-weight:800;color:#6ee7b7;background:rgba(16,185,129,.18);padding:2px 7px;border-radius:20px;border:1px solid rgba(52,211,153,.4)}
+  .live-badge{font-size:10.5px;font-weight:700;color:#38bdf8;background:rgba(56,189,248,.14);padding:2px 7px;border-radius:20px;border:1px solid rgba(56,189,248,.35)}
+  .fotw-card{background:linear-gradient(135deg,#383022,#2b303b);border:1px solid var(--gl);border-radius:10px;padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+  .fotw-label{font-size:10px;font-weight:800;text-transform:uppercase;color:var(--g1);display:flex;justify-content:space-between}
+  .fotw-main{display:flex;align-items:center;gap:9px}.fotw-flag{width:50px;height:32px;object-fit:cover;border-radius:4px;border:1px solid var(--gl)}
+  .fotw-name{font-weight:700;font-size:13.5px;color:#fefce8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fotw-sub{font-size:11px;color:#fde68a;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .authors-box{background:var(--inp);border:1px solid var(--ln);border-radius:9px;padding:6px 8px;display:flex;flex-direction:column;gap:4px}
+  .authors-head{display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:var(--g1);text-transform:uppercase}
+  .authors-list{display:flex;flex-wrap:wrap;gap:4px;max-height:44px;overflow-y:auto}
+  .author-chip{font-size:11px;background:var(--card);border:1px solid var(--ln);color:#e5e7eb;padding:2px 7px;border-radius:10px;cursor:pointer}
+  .search-row{display:flex;gap:5px}.search-box{flex:1;padding:7px 10px;border-radius:8px;border:1px solid var(--ln);background:var(--inp);color:var(--txt);font-size:13px;outline:none}
+  .dice-btn{padding:0 10px;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--g1);font-size:15px;cursor:pointer}
+  .btn{padding:7px 11px;border-radius:8px;border:none;font-weight:700;cursor:pointer;font-size:12.5px;text-align:center;transition:.15s}.btn:hover{filter:brightness(1.1)}
+  .btn-primary{background:linear-gradient(135deg,#f59e0b,#d97706);color:#18181b;font-weight:800}.btn-green{background:#059669;color:#fff}
+  .btn-gold{background:rgba(252,211,77,.14);color:var(--g1);border:1px solid var(--gl)}.btn-gray{background:var(--card);color:var(--txt);border:1px solid var(--ln)}
+  .btn-red{background:rgba(244,63,94,.18);color:#fda4af;border:1px solid rgba(244,63,94,.35)}
+  .like-btn{width:100%;padding:8px 11px;border-radius:8px;border:1px solid var(--gl);background:rgba(252,211,77,.12);color:var(--g1);font-weight:700;font-size:13px;cursor:pointer}
+  .like-btn.liked{background:linear-gradient(135deg,#f59e0b,#d97706);color:#18181b;font-weight:800}
+  .country-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+  .nav-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;background:rgba(43,48,59,.7);border:1px solid transparent}
+  .nav-item:hover{background:#343a46}.nav-item.active{background:rgba(245,158,11,.2);border-color:#f59e0b}
+  .nav-flag{width:35px;height:23px;object-fit:cover;border-radius:4px;border:1px solid rgba(255,255,255,.18);flex-shrink:0}
+  .nav-title{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+  .nav-likes{font-size:10.5px;color:var(--g1);font-weight:700;background:rgba(252,211,77,.14);padding:2px 5px;border-radius:6px}
+  .bottom-tools{display:flex;flex-direction:column;gap:4px;padding-top:6px;border-top:1px solid var(--ln)}
+  .bottom-row{display:flex;gap:5px}.bottom-row button{flex:1;font-size:11.5px;padding:6px}.storage-bar{font-size:11px;color:var(--mut);text-align:center}
+  .main-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .top-tabs{display:flex;align-items:center;gap:8px;padding:9px 20px;background:var(--inp);border-bottom:1px solid var(--ln);flex-shrink:0}
+  .tab-btn{padding:7px 15px;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--txt);font-weight:700;font-size:13px;cursor:pointer}
+  .tab-btn.active{background:linear-gradient(135deg,#f59e0b,#d97706);color:#18181b;border-color:#f59e0b;font-weight:800}
+  .content{flex:1;overflow-y:auto;padding:16px 26px}.wiki-container{max-width:1040px;margin:0 auto}
+  .news-ticker{max-width:1040px;margin:0 auto 14px auto;background:var(--card);border:1px solid var(--ln);border-left:4px solid #f59e0b;border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .news-badge{background:rgba(245,158,11,.16);color:var(--g1);border:1px solid var(--gl);font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:6px}
+  .news-text{flex:1;font-size:13px;color:#e5e7eb}.news-link{color:var(--g1);font-weight:700;cursor:pointer;text-decoration:underline}
+  .wiki-header{border-bottom:1px solid var(--ln);padding-bottom:12px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+  .wiki-header h1{margin:0;font-size:26px;font-weight:800;color:#fff;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .crown-pill{font-size:11px;background:rgba(245,158,11,.2);color:var(--g1);border:1px solid var(--gl);padding:3px 9px;border-radius:20px}
+  .wiki-subtitle{color:var(--g1);font-size:13.5px;margin-top:4px;font-style:italic}.wiki-body{display:flex;gap:20px;align-items:flex-start}
+  .wiki-text{flex:1;font-size:14.5px;line-height:1.72;color:#e5e7eb;white-space:pre-wrap;background:var(--card);padding:18px 22px;border-radius:13px;border:1px solid var(--ln)}
+  .infobox{width:310px;background:var(--card);border:1px solid var(--ln);border-radius:13px;overflow:hidden;flex-shrink:0}
+  .infobox-title{background:var(--inp);padding:11px;text-align:center;font-weight:800;font-size:15px;color:var(--g1);border-bottom:1px solid var(--ln)}
+  .infobox-flag-wrap{padding:13px;background:rgba(29,32,40,.7);text-align:center;border-bottom:1px solid var(--ln);display:flex;flex-direction:column;align-items:center;gap:8px}
+  .infobox-flag{max-width:100%;max-height:185px;border-radius:7px;border:1px solid rgba(255,255,255,.2)}
+  .infobox-table{width:100%;border-collapse:collapse;font-size:13px}.infobox-table td{padding:8px 11px;border-bottom:1px solid var(--ln)}.infobox-table td:first-child{font-weight:700;color:var(--mut);width:42%}
+  .editor-card{background:var(--card);border:1px solid var(--ln);border-radius:13px;padding:18px;max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:flex;flex-direction:column;gap:4px}.field label{font-size:11.5px;font-weight:700;color:var(--mut)}
+  .field input,.field textarea{padding:8px 10px;border-radius:8px;border:1px solid var(--ln);background:var(--inp);color:var(--txt);font-size:13.5px;outline:none}.field textarea{min-height:135px;resize:vertical}
+  .flag-upload-row{display:flex;align-items:center;gap:13px;background:var(--inp);padding:10px;border-radius:10px;border:1px dashed var(--gl)}.flag-preview{width:105px;height:68px;object-fit:cover;border-radius:5px;border:1px solid var(--gl)}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  #mapView{display:none;flex:1;flex-direction:column;overflow:hidden;background:radial-gradient(circle at 50% 45%,#172554 0%,#090d16 100%)}
+  .map-bar{display:flex;align-items:center;gap:8px;padding:8px 16px;background:rgba(30,34,43,.95);border-bottom:1px solid var(--ln);flex-wrap:wrap;z-index:10}
+  .map-select{padding:6px 10px;border-radius:8px;border:1px solid var(--gl);background:var(--inp);color:var(--txt);font-size:13px;max-width:250px;outline:none}
+  .map-stage{flex:1;position:relative;overflow:hidden;cursor:grab;user-select:none}.map-stage:active{cursor:grabbing}#polSvg{width:100%;height:100%;display:block}
+  .reg-poly{stroke:#475569;stroke-width:0.25;cursor:pointer;transition:filter .15s,stroke .15s}.reg-poly.claimed{stroke:#fcd34d;stroke-width:0.45}.reg-poly:hover{filter:brightness(1.38);stroke:#fff;stroke-width:0.65}
+  .country-border{fill:none;stroke:#94a3b8;stroke-width:0.75;pointer-events:none;opacity:.9}
+  .map-zoom{position:absolute;bottom:16px;right:16px;display:flex;flex-direction:column;gap:6px;z-index:20}
+  .map-card{position:absolute;bottom:16px;left:16px;z-index:30;background:rgba(24,28,37,.96);border:1px solid var(--gl);border-radius:13px;padding:13px 15px;width:295px;box-shadow:0 12px 35px rgba(0,0,0,.7);display:none;animation:fadeUp .2s ease-out}
+  .map-hover-pill{position:absolute;top:12px;left:16px;z-index:25;background:rgba(15,23,42,.88);border:1px solid rgba(148,163,184,.35);color:#e2e8f0;padding:5px 12px;border-radius:20px;font-size:12px;pointer-events:none}
+  @media(max-width:850px){body{flex-direction:column;height:auto;overflow-y:auto}.sidebar{width:100%;max-height:48vh}#mapView{height:72vh}.wiki-body{flex-direction:column-reverse}.infobox,.form-grid{width:100%;grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="sidebar">
-  <div class="logo"><span class="logo-title">🌐 My Country Wiki</span><div style="display:flex;gap:5px;"><span class="online-pill" id="onlineUsersBadge">🟢 1</span><span class="live-badge" id="connBadge">⚡ CDN</span></div></div>
+  <div class="logo"><span class="logo-title">🌐 My Country Wiki</span><div style="display:flex;gap:5px"><span class="online-pill" id="onlineUsersBadge">🟢 1</span><span class="live-badge" id="connBadge">⚡ CDN</span></div></div>
   <div id="fotwContainer"></div><div class="authors-box" id="authorsBox"></div>
   <div class="search-row"><input class="search-box" id="searchInput" placeholder="🔍 Поиск..." oninput="renderSidebar()"><button class="dice-btn" onclick="openRandom()">🎲</button></div>
   <button class="btn btn-primary" onclick="openEditor()">+ Добавить свою страну</button>
@@ -107,412 +90,62 @@
   <div class="top-tabs"><button class="tab-btn active" id="tabWikiBtn" onclick="switchTab('wiki')">📖 Энциклопедия</button><button class="tab-btn" id="tabMapBtn" onclick="switchTab('map')">🗺 Политическая карта</button></div>
   <div class="content" id="wikiView"><div id="newsContainer"></div><div id="mainContent"><div style="text-align:center;padding:50px;color:var(--mut)"><h2>Загружаем...</h2></div></div></div>
   <div id="mapView">
-    <div class="map-bar">
-      <button class="btn btn-gray" id="paintModeBtn" onclick="togglePaintMode()">👁 Режим просмотра</button>
-      <select class="map-select" id="mapSel" style="display:none"></select>
-      <span id="mapStatus" style="font-size:12px;color:#9ca3af">Нажми на вкладку для загрузки регионов мира</span>
-    </div>
-    <div class="map-stage" id="mapStage">
-      <svg id="polSvg" viewBox="0 0 1000 500"></svg>
-      <div class="map-zoom">
-        <button class="btn btn-gray" onclick="zoomMap(1.45)">➕</button>
-        <button class="btn btn-gray" onclick="zoomMap(0.68)">➖</button>
-        <button class="btn btn-gray" onclick="resetZoom()">🎯</button>
-      </div>
-      <div class="map-card" id="mapCard"></div>
-    </div>
+    <div class="map-bar"><button class="btn btn-gray" id="paintModeBtn" onclick="togglePaintMode()">👁 Режим просмотра</button><select class="map-select" id="mapSel" style="display:none"></select><span id="mapStatus" style="font-size:12px;color:#cbd5e1">Загружаем карту мира...</span></div>
+    <div class="map-stage" id="mapStage"><div class="map-hover-pill" id="hoverPill">Наведи на регион</div><svg id="polSvg" viewBox="40 20 920 430"></svg><div class="map-zoom"><button class="btn btn-gray" onclick="zoomMap(1.5)">➕</button><button class="btn btn-gray" onclick="zoomMap(0.66)">➖</button><button class="btn btn-gray" onclick="resetZoom()">🎯</button></div><div class="map-card" id="mapCard"></div></div>
   </div>
 </div>
 <script>
-const SB_URL = ['https:/','kwqolggdddcjnkvxehaz.supabase.co'].join('/'), SB_KEY = 'sb_publishable_P8UMXJPrZHDgzdg1Io3lzw_MS6hksS4', IMGBB = '525186e8ca41d68936e9c0473ba3c23a';
-const CDN_HC_230 = ['https:/','cdn.jsdelivr.net','npm','@highcharts','map-collection@2.3.0','custom','world-admin1.geo.json'].join('/');
-const CDN_HC_LATEST = ['https:/','cdn.jsdelivr.net','npm','@highcharts','map-collection','custom','world-admin1.geo.json'].join('/');
-const CDN_ADM1_50M = ['https:/','cdn.jsdelivr.net','gh','nvkelso','natural-earth-vector@master','geojson','ne_50m_admin_1_states_provinces.geojson'].join('/');
-const CDN_WLD = ['https:/','cdn.jsdelivr.net','gh','johan','world.geo.json@master','countries.geo.json'].join('/');
-const PASS = '1234', FOTW_ID = '__flag_of_the_week__', PRES_ID = '__online_presence__', POL_ID = '__admin1_map_v5__';
-const SID = localStorage.getItem('wiki_sid') || ('u_' + Math.random().toString(36).slice(2, 9)); localStorage.setItem('wiki_sid', SID);
-let countries = [], regClaims = JSON.parse(localStorage.getItem('wiki_admin1_claims_v5') || '{}'), manualFotw = localStorage.getItem('wiki_fotw_id') || '', savedNick = localStorage.getItem('wiki_nick') || '';
-let liked = new Set(JSON.parse(localStorage.getItem('wiki_likes') || '[]')), activeId = null, isEd = false, edId = null, curFlag = '', upImg = false, upQ = [], runQ = false, bgDl = false;
-let regCache = null, worldCache = null, isHCProj = false, paintMode = false, vb = { x: 0, y: 0, w: 1000, h: 500 }, drag = null, wasDragged = false;
-const hdr = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
-const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'), escA = s => String(s || '').replace(/"/g,'&quot;');
-const NEWS = [(a,b)=>'⚡ <b>Срочно:</b> '+a+' стягивает войска к границам '+b+'!', (a,b)=>'🤝 <b>Союз:</b> '+a+' и '+b+' подписали пакт.', (a,b)=>'🔥 <b>Ультиматум:</b> '+a+' выдвинула требования к '+b+'!'];
-
-function noFlag() {
-  const c = document.createElement('canvas'); c.width = 160; c.height = 100;
-  const x = c.getContext('2d'); x.fillStyle = '#2b303b'; x.fillRect(0,0,160,100);
-  x.fillStyle = '#9ca3af'; x.font = 'bold 13px sans-serif'; x.textAlign = 'center'; x.fillText('НЕТ ФЛАГА', 80, 54); return c.toDataURL();
-}
-function switchTab(t) {
-  const m = t === 'map'; document.getElementById('wikiView').style.display = m ? 'none' : 'block'; document.getElementById('mapView').style.display = m ? 'flex' : 'none';
-  document.getElementById('tabWikiBtn').classList.toggle('active', !m); document.getElementById('tabMapBtn').classList.toggle('active', m);
-  if (m) renderPoliticalMap();
-}
-function togglePaintMode() {
-  if (!paintMode && prompt('Пароль админа (1234) для захвата областей:') !== PASS) return alert('Неверный пароль!');
-  paintMode = !paintMode;
-  document.getElementById('paintModeBtn').innerText = paintMode ? '🖌 Захват областей (ВКЛ)' : '👁 Режим просмотра';
-  document.getElementById('paintModeBtn').className = paintMode ? 'btn btn-primary' : 'btn btn-gray';
-  document.getElementById('mapSel').style.display = paintMode ? 'inline-block' : 'none';
-  document.getElementById('mapStatus').innerText = paintMode ? 'Выбери державу, приблизь колёсиком и кликай по областям/штатам!' : 'Кликни по любой области с флагом, чтобы открыть державу';
-  document.getElementById('mapCard').style.display = 'none';
-}
-
-function geomToPath(geom, hcMode) {
-  let d = '', minX = 999999, maxX = -999999, minY = 999999, maxY = -999999;
-  const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
-  polys.forEach(poly => poly.forEach(ring => {
-    ring.forEach(([a, b], i) => {
-      const x = hcMode ? +((a + 2500) / 14).toFixed(2) : +(((a + 180) / 360) * 1000).toFixed(2);
-      const y = hcMode ? +((6500 - b) / 14).toFixed(2) : +(((90 - b) / 180) * 500).toFixed(2);
-      d += (i === 0 ? 'M' : 'L') + x + ' ' + y;
-      if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
-    });
-    d += 'Z';
-  }));
-  return { d, minX, maxX, minY, maxY };
-}
-
-async function renderPoliticalMap() {
-  const sel = document.getElementById('mapSel'), cur = sel.value;
-  sel.innerHTML = '<option value="">-- Выбери свою державу --</option>' + countries.map(c => '<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
-  if (cur) sel.value = cur;
-
-  if (!regCache && !worldCache) {
-    document.getElementById('mapStatus').innerText = '⏳ Загружаем полную карту всех регионов мира с jsDelivr...';
-    for (const url of [CDN_HC_LATEST, CDN_HC_230, CDN_ADM1_50M]) {
-      try {
-        const r = await fetch(url);
-        if (r.ok) {
-          const j = await r.json();
-          if (j?.features?.length) {
-            regCache = j;
-            const s = j.features[0]?.geometry?.coordinates?.[0]?.[0]?.[0];
-            isHCProj = Array.isArray(s) && (Math.abs(s[0]) > 180 || Math.abs(s[1]) > 90);
-            break;
-          }
-        }
-      } catch(e){}
-    }
-    if (!regCache) {
-      for (const url of ['world.json?v=' + Date.now(), CDN_WLD]) {
-        try { const r = await fetch(url); if (r.ok) { const j = await r.json(); if (j?.features?.length) { worldCache = j; isHCProj = false; break; } } } catch(e){}
-      }
-    }
-    if (!regCache && !worldCache) {
-      document.getElementById('mapStatus').innerText = '❌ Не удалось загрузить контуры карты';
-      return;
-    }
-  }
-
-  const features = [];
-  if (regCache && Array.isArray(regCache.features)) {
-    regCache.features.forEach((f, idx) => {
-      if (!f.geometry) return;
-      const p = f.properties || {};
-      const rid = p['hc-key'] || p.adm1_code || p.iso_3166_2 || ('r_' + idx);
-      const rname = p.name || p.name_ru || p.gn_name || rid;
-      const cname = p.country || p.admin || '';
-      features.push({ rid, rname, cname, geom: f.geometry });
-    });
-  } else if (worldCache && Array.isArray(worldCache.features)) {
-    worldCache.features.forEach(f => {
-      if (!f.geometry) return;
-      features.push({ rid: f.id, rname: f.properties?.name || f.id, cname: '', geom: f.geometry });
-    });
-  }
-
-  document.getElementById('mapStatus').innerText = 'Загружено регионов: ' + features.length + (paintMode ? ' • Кликай по областям для захвата' : ' • Приблизь колёсиком мыши');
-
-  const ownerBounds = {};
-  const parsedList = features.map(item => {
-    const box = geomToPath(item.geom, isHCProj);
-    const cid = regClaims[item.rid];
-    const own = cid ? countries.find(x => x.id === cid) : null;
-    if (own) {
-      if (!ownerBounds[cid]) ownerBounds[cid] = { c: own, minX: box.minX, maxX: box.maxX, minY: box.minY, maxY: box.maxY };
-      else {
-        const b = ownerBounds[cid];
-        if (box.minX < b.minX) b.minX = box.minX; if (box.maxX > b.maxX) b.maxX = box.maxX;
-        if (box.minY < b.minY) b.minY = box.minY; if (box.maxY > b.maxY) b.maxY = box.maxY;
-      }
-    }
-    return { ...item, box, own };
-  });
-
-  let defsHtml = '<defs>';
-  Object.values(ownerBounds).forEach(({ c, minX, maxX, minY, maxY }) => {
-    const fs = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? c.flag : noFlag();
-    const w = Math.max(2, +(maxX - minX).toFixed(2)), h = Math.max(2, +(maxY - minY).toFixed(2));
-    defsHtml += '<pattern id="pat_'+c.id+'" patternUnits="userSpaceOnUse" x="'+minX+'" y="'+minY+'" width="'+w+'" height="'+h+'"><image href="'+fs+'" x="0" y="0" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid slice"/></pattern>';
-  });
-  defsHtml += '</defs>';
-
-  let pathsHtml = '<rect x="-1500" y="-1500" width="4000" height="4000" fill="#0f172a"/>';
-  parsedList.forEach(({ rid, rname, cname, box, own }) => {
-    const fill = own ? 'url(#pat_'+own.id+')' : '#263042';
-    const fullLabel = cname && cname !== rname ? (rname + ' (' + cname + ')') : rname;
-    pathsHtml += '<path class="reg-poly'+(own?' claimed':'')+'" data-rid="'+escA(rid)+'" data-rname="'+escA(fullLabel)+'" fill="'+fill+'" d="'+box.d+'"/>';
-  });
-
-  let labelsHtml = '';
-  Object.values(ownerBounds).forEach(({ c, minX, maxX, minY, maxY }) => {
-    const cx = +((minX + maxX) / 2).toFixed(1), cy = +((minY + maxY) / 2).toFixed(1);
-    labelsHtml += '<text x="'+cx+'" y="'+cy+'" font-size="5" font-weight="800" fill="#ffffff" text-anchor="middle" stroke="#0f172a" stroke-width="1.5" paint-order="stroke" style="pointer-events:none">'+esc(c.name)+'</text>';
-  });
-
-  const svg = document.getElementById('polSvg');
-  svg.innerHTML = defsHtml + pathsHtml + labelsHtml;
-  svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
-  svg.querySelectorAll('.reg-poly').forEach(p => { p.onclick = () => { if (!wasDragged) onRegClick(p.dataset.rid, p.dataset.rname); }; });
-}
-
-function onRegClick(rid, rname) {
-  if (paintMode) {
-    const cid = document.getElementById('mapSel').value;
-    if (!cid) return alert('Выбери державу в списке сверху!');
-    if (regClaims[rid] === cid) delete regClaims[rid];
-    else regClaims[rid] = cid;
-    saveRegClaims(); renderPoliticalMap();
-  } else {
-    const cid = regClaims[rid], card = document.getElementById('mapCard');
-    if (!cid) {
-      card.style.display = 'block';
-      card.innerHTML = '<b style="color:#9ca3af;font-size:13px">🗺 '+esc(rname)+'</b><div style="font-size:11.5px;color:#64748b;margin-top:4px">Нейтральный регион (включи режим покраски, чтобы присоединить)</div>';
-      return;
-    }
-    const c = countries.find(x => x.id === cid); if (!c) return;
-    const fs = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? c.flag : noFlag();
-    const regCount = Object.values(regClaims).filter(x => x === cid).length;
-    card.style.display = 'block';
-    card.innerHTML = '<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><img src="'+fs+'" style="width:64px;height:42px;object-fit:cover;border-radius:5px;border:1px solid #fcd34d"><div><b style="color:#fcd34d;font-size:14px">'+esc(c.name)+'</b><div style="font-size:11.5px;color:#d1d5db">Регион: <b>'+esc(rname)+'</b></div><div style="font-size:11px;color:#9ca3af">Всего областей: '+regCount+'</div></div></div>' +
-      '<button class="btn btn-primary" style="width:100%" onclick="switchTab(\'wiki\');openCountry(\''+c.id+'\')">📖 Открыть статью державы</button>';
-  }
-}
-
-function zoomMap(f) {
-  const nw = Math.max(20, Math.min(1200, vb.w / f)), nh = nw / 2;
-  vb.x += (vb.w - nw) / 2; vb.y += (vb.h - nh) / 2; vb.w = nw; vb.h = nh;
-  document.getElementById('polSvg').setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
-}
-function resetZoom() { vb = { x: 0, y: 0, w: 1000, h: 500 }; document.getElementById('polSvg').setAttribute('viewBox', '0 0 1000 500'); }
-const stg = document.getElementById('mapStage');
-stg.onwheel = e => { e.preventDefault(); zoomMap(e.deltaY < 0 ? 1.35 : 0.74); };
-stg.onmousedown = e => { if (e.button === 0) { wasDragged = false; drag = { x: e.clientX, y: e.clientY, vx: vb.x, vy: vb.y }; } };
-window.onmousemove = e => {
-  if (!drag) return;
-  if (Math.abs(e.clientX - drag.x) > 4 || Math.abs(e.clientY - drag.y) > 4) wasDragged = true;
-  const r = stg.getBoundingClientRect();
-  vb.x = drag.vx - ((e.clientX - drag.x) / r.width) * vb.w;
-  vb.y = drag.vy - ((e.clientY - drag.y) / r.height) * vb.h;
-  document.getElementById('polSvg').setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
-};
-window.onmouseup = () => { drag = null; };
-
-function saveRegClaims() {
-  localStorage.setItem('wiki_admin1_claims_v5', JSON.stringify(regClaims));
-  enqUp([{ id: POL_ID, name: '__ADMIN1__', desc: JSON.stringify(regClaims), created_at: 0 }]);
-}
-
-async function pingOnline() {
-  try {
-    const r = await fetch(SB_URL + '/rest/v1/countries?id=eq.' + PRES_ID + '&select=id,desc', { headers: hdr });
-    let s = {}; if (r.ok) { const rw = await r.json(); if (rw[0]?.desc) try { s = JSON.parse(rw[0].desc); } catch(e){} }
-    const now = Date.now(); s[SID] = now; Object.keys(s).forEach(k => { if (now - s[k] > 35000) delete s[k]; });
-    document.getElementById('onlineUsersBadge').innerText = '🟢 ' + Math.max(1, Object.keys(s).length);
-    await fetch(SB_URL + '/rest/v1/countries', { method: 'POST', headers: { ...hdr, 'Prefer': 'resolution=merge-duplicates' }, body: JSON.stringify({ id: PRES_ID, name: '__ONLINE__', desc: JSON.stringify(s), created_at: 0 }) });
-  } catch (e) {}
-}
-function openDB() { return new Promise(res => { const q = indexedDB.open('FastWorldWikiDB', 1); q.onupgradeneeded = () => q.result.createObjectStore('store'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); }
-async function saveDB(l) { const db = await openDB(); if (db) db.transaction('store', 'readwrite').objectStore('store').put(l, 'countries_list'); }
-async function loadDB() {
-  const db = await openDB(); if (!db) return;
-  return new Promise(res => {
-    const q = db.transaction('store', 'readonly').objectStore('store').get('countries_list');
-    q.onsuccess = () => { if (Array.isArray(q.result) && q.result.length) { countries = q.result.filter(x => x && !x.id.startsWith('__')); activeId = countries[0].id; renderAll(); openCountry(activeId); } res(); };
-    q.onerror = () => res();
-  });
-}
-async function loadSeed() {
-  try {
-    const r = await fetch('seed.json?v=' + Date.now()); if (!r.ok) return;
-    const d = await r.json(), list = (Array.isArray(d) ? d : (d.countries || [])).filter(x => x && !x.id.startsWith('__'));
-    if (!list.length) return;
-    const map = new Map(); list.forEach(c => map.set(c.id, c));
-    countries.forEach(c => { const o = map.get(c.id); map.set(c.id, o ? { ...o, ...c, flag: c.flag || o.flag } : c); });
-    countries = Array.from(map.values()).sort((a, b) => Number(a.id) - Number(b.id));
-    await saveDB(countries); if (!activeId && countries.length) activeId = countries[0].id;
-    renderAll(); if (activeId && !isEd) renderArticle(activeId);
-  } catch (e) {}
-}
-async function syncAll(man = false) {
-  if (isEd || runQ) return; const b = document.getElementById('connBadge');
-  if (man) { b.innerText = '● Синхр...'; b.style.color = '#fcd34d'; }
-  try {
-    const cols = 'id,name,motto,capital,gov,pop,currency,lang,founded,desc,author,likes,created_at';
-    const r = await fetch(SB_URL + '/rest/v1/countries?select=' + cols + '&order=id.asc', { headers: hdr }); if (!r.ok) throw 0;
-    const rows = await r.json(), cfg = rows.find(x => x.id === FOTW_ID), pm = rows.find(x => x.id === POL_ID);
-    if (cfg) { manualFotw = cfg.motto || ''; localStorage.setItem('wiki_fotw_id', manualFotw); }
-    if (pm?.desc) { try { regClaims = JSON.parse(pm.desc); localStorage.setItem('wiki_admin1_claims_v5', pm.desc); } catch(e){} }
-    const map = new Map(); countries.forEach(c => map.set(c.id, c));
-    rows.filter(x => !x.id.startsWith('__')).forEach(it => {
-      const ex = map.get(it.id); if (ex) { Object.assign(ex, it); if (!ex.flag) ex._nf = true; } else map.set(it.id, { ...it, _nf: true });
-    });
-    countries = Array.from(map.values()).sort((a, b) => Number(a.id) - Number(b.id));
-    await saveDB(countries); b.innerText = '⚡ CDN'; b.style.color = '#38bdf8';
-    if (!activeId && countries.length) activeId = countries[0].id;
-    renderAll(); if (!isEd && activeId) renderArticle(activeId);
-    if (document.getElementById('mapView').style.display === 'flex') renderPoliticalMap();
-    if (countries.some(c => c._nf)) fetchFlags();
-  } catch (e) { b.innerText = '⚡ Кэш'; b.style.color = '#fcd34d'; }
-}
-async function fetchFlags() {
-  if (bgDl) return; bgDl = true;
-  try {
-    while (true) {
-      const m = countries.filter(c => c._nf); if (!m.length) break;
-      const ids = m.slice(-3).map(c => '"' + c.id + '"').join(',');
-      const r = await fetch(SB_URL + '/rest/v1/countries?id=in.(' + encodeURIComponent(ids) + ')&select=id,flag', { headers: hdr }); if (!r.ok) break;
-      const res = await r.json(); res.forEach(f => { const c = countries.find(x => x.id === f.id); if (c) { c.flag = f.flag || ''; delete c._nf; } });
-      await saveDB(countries); renderAll(); if (!isEd && res.some(x => x.id === activeId)) renderArticle(activeId);
-      await new Promise(r => setTimeout(r, 150));
-    }
-  } catch (e) {} bgDl = false;
-}
-function getWinner() {
-  if (!countries.length) return null;
-  if (manualFotw) { const m = countries.find(c => c.id === manualFotw); if (m) return m; }
-  return countries.reduce((b, c) => (Number(c.likes) || 0) > (Number(b.likes) || 0) ? c : b, countries[countries.length - 1]);
-}
-function renderAll() {
-  document.getElementById('storageBar').innerText = 'Стран: ' + countries.length;
-  const w = getWinner(), fb = document.getElementById('fotwContainer');
-  if (w) {
-    const fs = (w.flag && (w.flag.startsWith('data:') || w.flag.startsWith('http'))) ? w.flag : noFlag();
-    fb.innerHTML = '<div class="fotw-card" onclick="switchTab(\'wiki\');openCountry(\''+w.id+'\')"><div class="fotw-label"><span>👑 Флаг недели</span><span>'+(manualFotw===w.id?'★ ТОП':'🔥 '+(Number(w.likes)||0))+'</span></div><div class="fotw-main"><img class="fotw-flag" src="'+fs+'"><div style="overflow:hidden"><div class="fotw-name">'+esc(w.name)+'</div><div class="fotw-sub">'+(w.motto?'«'+esc(w.motto)+'»':'Лидер рейтинга')+'</div></div></div></div>';
-  }
-  const cnt = {}; countries.forEach(c => { const a = (c.author || '').trim() || 'Без автора'; cnt[a] = (cnt[a] || 0) + 1; });
-  const chips = Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([n,k])=>'<span class="author-chip" onclick="filterAu(\''+escA(n==='Без автора'?'':n)+'\')">'+esc(n)+': <b>'+k+'</b></span>').join('');
-  document.getElementById('authorsBox').innerHTML = '<div class="authors-head"><span>🏆 Всего: '+countries.length+'</span><span>Авторы</span></div><div class="authors-list">'+chips+'</div>';
-  if (!document.getElementById('newsContainer').innerHTML && countries.length >= 2) renderNews();
-  renderSidebar();
-}
-function renderNews() {
-  if (countries.length < 2) return;
-  const i1 = Math.floor(Math.random()*countries.length); let i2 = Math.floor(Math.random()*countries.length); if (i2===i1) i2=(i1+1)%countries.length;
-  const l1 = '<span class="news-link" onclick="openCountry(\''+countries[i1].id+'\')">'+esc(countries[i1].name)+'</span>', l2 = '<span class="news-link" onclick="openCountry(\''+countries[i2].id+'\')">'+esc(countries[i2].name)+'</span>';
-  document.getElementById('newsContainer').innerHTML = '<div class="news-ticker"><span class="news-badge">Новости</span><div class="news-text">'+NEWS[Math.floor(Math.random()*NEWS.length)](l1,l2)+'</div><button class="btn btn-gray" style="padding:3px 8px" onclick="renderNews()">🎲</button></div>';
-}
-function filterAu(n) { const i = document.getElementById('searchInput'); i.value = i.value === n ? '' : n; renderSidebar(); }
-function openRandom() { if (countries.length) { switchTab('wiki'); openCountry(countries[Math.floor(Math.random()*countries.length)].id); } }
-function renderSidebar() {
-  const q = document.getElementById('searchInput').value.toLowerCase().trim(), list = document.getElementById('countryList'), w = getWinner(); list.innerHTML = '';
-  countries.filter(c => c.name.toLowerCase().includes(q) || (c.desc||'').toLowerCase().includes(q) || (c.author||'').toLowerCase().includes(q)).forEach(c => {
-    const d = document.createElement('div'); d.className = 'nav-item' + (c.id === activeId ? ' active' : ''); d.onclick = () => { switchTab('wiki'); openCountry(c.id); };
-    const img = document.createElement('img'); img.className = 'nav-flag'; img.src = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? c.flag : noFlag();
-    const t = document.createElement('div'); t.className = 'nav-title'; t.innerText = (w && c.id === w.id ? '👑 ' : '') + c.name;
-    const lk = Number(c.likes)||0, sp = document.createElement('span'); sp.className = 'nav-likes'; sp.innerText = lk>0?'🔥'+lk:''; if (!lk) sp.style.display = 'none';
-    d.append(img, t, sp); list.append(d);
-  });
-}
-async function openCountry(id) {
-  isEd = false; edId = null; activeId = id; renderSidebar(); renderArticle(id);
-  const c = countries.find(x => x.id === id);
-  if (c && c._nf) {
-    try { const r = await fetch(SB_URL + '/rest/v1/countries?id=eq.' + encodeURIComponent(id) + '&select=*', { headers: hdr }); if (r.ok) { const rw = await r.json(); if (rw[0]) { Object.assign(c, rw[0]); delete c._nf; await saveDB(countries); renderAll(); if (!isEd && activeId === id) renderArticle(id); } } } catch(e){}
-  }
-}
-function renderArticle(id) {
-  const c = countries.find(x => x.id === id); if (!c) return;
-  const tbl = [['Автор',c.author],['Столица',c.capital],['Правление',c.gov],['Население',c.pop],['Язык',c.lang],['Валюта',c.currency],['Основана',c.founded]].filter(r=>r[1]&&r[1].trim()).map(r=>'<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td></tr>').join('');
-  const fs = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? c.flag : noFlag(), w = getWinner(), lk = Number(c.likes)||0, isl = liked.has(c.id);
-  document.getElementById('mainContent').innerHTML =
-    '<div class="wiki-container"><div class="wiki-header"><div><h1>'+esc(c.name)+(w&&c.id===w.id?' <span class="crown-pill">👑 Флаг недели</span>':'')+'</h1>'+(c.motto?'<div class="wiki-subtitle">Девиз: «'+esc(c.motto)+'»</div>':'')+'</div>' +
-    '<div style="display:flex;gap:6px"><button class="btn btn-gold" onclick="setFotw(\''+c.id+'\')">👑 В топ</button><button class="btn btn-gray" onclick="editCheck(\''+c.id+'\')">✏️ Редактировать</button><button class="btn btn-red" onclick="delCountry(\''+c.id+'\')">🗑</button></div></div>' +
-    '<div class="wiki-body"><div class="wiki-text">'+esc(c.desc||'Описание пока не добавлено.')+'</div><div class="infobox"><div class="infobox-title">'+esc(c.name)+'</div><div class="infobox-flag-wrap"><img class="infobox-flag" src="'+fs+'">' +
-    '<button class="like-btn '+(isl?'liked':'')+'" onclick="toggleLike(\''+c.id+'\')">🔥 '+(isl?'Голос учтён':'Голосовать')+' ('+lk+')</button>' +
-    '<button class="btn btn-gray" style="width:100%" onclick="dlFlag(\''+c.id+'\')">⬇ Скачать флаг</button></div><table class="infobox-table">'+(tbl||'<tr><td colspan="2" style="text-align:center;color:#9ca3af">Нет данных</td></tr>')+'</table></div></div></div>';
-}
-async function toggleLike(id) {
-  const c = countries.find(x => x.id === id); if (!c) return;
-  const h = liked.has(id); c.likes = h ? Math.max(0,(Number(c.likes)||0)-1) : (Number(c.likes)||0)+1;
-  h ? liked.delete(id) : liked.add(id); localStorage.setItem('wiki_likes', JSON.stringify(Array.from(liked)));
-  await saveDB(countries); renderAll(); renderArticle(id);
-  fetch(SB_URL + '/rest/v1/countries?id=eq.' + encodeURIComponent(id), { method: 'PATCH', headers: hdr, body: JSON.stringify({ likes: c.likes }) }).catch(()=>{});
-}
-async function setFotw(id) {
-  const p = prompt('Пароль (1234) или 0 для авто:');
-  if (p === '0') { manualFotw = ''; localStorage.removeItem('wiki_fotw_id'); renderAll(); renderArticle(id); enqUp([{ id: FOTW_ID, name: '__CFG__', motto: '', created_at: 0 }]); return; }
-  if (p !== PASS) return alert('Неверный пароль!');
-  manualFotw = id; localStorage.setItem('wiki_fotw_id', id); renderAll(); renderArticle(id); enqUp([{ id: FOTW_ID, name: '__CFG__', motto: id, created_at: 0 }]);
-}
-function dlFlag(id) { const c = countries.find(x => x.id === id); if (!c?.flag) return; const a = document.createElement('a'); a.href = c.flag; a.target = '_blank'; a.download = c.name + '_flag.png'; a.click(); }
-function editCheck(id) { if (prompt('Пароль (1234):') === PASS) openEditor(id); else alert('Неверный пароль!'); }
-function openEditor(id = null) {
-  switchTab('wiki'); isEd = true; edId = id; const c = id ? countries.find(x => x.id === id) : null; curFlag = c?.flag || '';
-  document.getElementById('mainContent').innerHTML =
-    '<div class="editor-card"><h2 style="margin:0;color:var(--g1)">'+(c?'Редактировать':'Новая страна')+'</h2>' +
-    '<div class="flag-upload-row"><img id="edPrev" class="flag-preview" src="'+(curFlag||noFlag())+'"><div style="display:flex;flex-direction:column;gap:5px"><label for="edFile" class="btn btn-primary" style="width:fit-content">📁 Выбрать флаг</label><input type="file" id="edFile" accept="image/*" style="display:none" onchange="onFile(event)"><span id="cdnSt" style="font-size:12px;color:#34d399">CDN загрузка</span></div></div>' +
-    '<div class="form-grid"><div class="field"><label>Название *</label><input id="edName" value="'+escA(c?.name)+'"></div><div class="field"><label>Автор *</label><input id="edAuth" value="'+escA(c?.author||savedNick)+'"></div><div class="field"><label>Девиз</label><input id="edMot" value="'+escA(c?.motto)+'"></div><div class="field"><label>Столица</label><input id="edCap" value="'+escA(c?.capital)+'"></div><div class="field"><label>Правление</label><input id="edGov" value="'+escA(c?.gov)+'"></div><div class="field"><label>Население</label><input id="edPop" value="'+escA(c?.pop)+'"></div><div class="field"><label>Валюта</label><input id="edCur" value="'+escA(c?.currency)+'"></div><div class="field"><label>Язык</label><input id="edLng" value="'+escA(c?.lang)+'"></div><div class="field"><label>Основана</label><input id="edFnd" value="'+escA(c?.founded)+'"></div></div>' +
-    '<div class="field"><label>Подробное описание</label><textarea id="edDesc">'+esc(c?.desc)+'</textarea></div>' +
-    '<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-gray" onclick="isEd=false;renderArticle(activeId)">Отмена</button><button class="btn btn-primary" id="saveBtn" onclick="saveCountry()">🚀 Опубликовать</button></div></div>';
-}
-async function uploadImgBB(du) {
-  if (!du?.startsWith('data:image')) return du;
-  try {
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = du; });
-    const w = Math.min(900, img.width || 900), h = Math.round((img.height || 560) * (w / (img.width || 900)));
-    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h);
-    const fd = new FormData(); fd.append('key', IMGBB); fd.append('image', cv.toDataURL('image/png').split(',')[1]);
-    const r = await fetch(['https:/','imgbb.com','1','upload'].join('/'), { method: 'POST', body: fd });
-    const j = await r.json(); if (j?.success && j?.data?.url) return j.data.url;
-    return cv.toDataURL('image/webp', 0.78);
-  } catch (e) { return du; }
-}
-function onFile(e) {
-  const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
-  rd.onload = async ev => {
-    document.getElementById('edPrev').src = ev.target.result; upImg = true; document.getElementById('saveBtn').disabled = true; document.getElementById('cdnSt').innerText = '⏳ Загрузка...';
-    curFlag = await uploadImgBB(ev.target.result); upImg = false; document.getElementById('saveBtn').disabled = false; document.getElementById('cdnSt').innerText = '✅ Готово!';
-  }; rd.readAsDataURL(f);
-}
-async function saveCountry() {
-  if (upImg) return; const name = document.getElementById('edName').value.trim(); if (!name) return alert('Введи название!');
-  const author = document.getElementById('edAuth').value.trim(); if (author) { savedNick = author; localStorage.setItem('wiki_nick', author); }
-  const id = edId || String(Date.now()), ex = edId ? countries.find(x => x.id === edId) : null;
-  const flag = curFlag.startsWith('data:') ? await uploadImgBB(curFlag) : curFlag;
-  const row = { id, name, author, flag, motto: document.getElementById('edMot').value.trim(), capital: document.getElementById('edCap').value.trim(), gov: document.getElementById('edGov').value.trim(), pop: document.getElementById('edPop').value.trim(), currency: document.getElementById('edCur').value.trim(), lang: document.getElementById('edLng').value.trim(), founded: document.getElementById('edFnd').value.trim(), desc: document.getElementById('edDesc').value.trim(), likes: ex ? (Number(ex.likes)||0) : 0, created_at: Date.now() };
-  isEd = false; edId = null; activeId = id; const idx = countries.findIndex(x => x.id === id); idx >= 0 ? countries[idx] = row : countries.push(row);
-  await saveDB(countries); renderAll(); renderArticle(id); enqUp([row]);
-}
-function enqUp(rows) { rows.forEach(r => { upQ = upQ.filter(x => x.id !== r.id); upQ.push(r); }); runUp(); }
-async function runUp() {
-  if (runQ || !upQ.length) return; runQ = true; const b = document.getElementById('connBadge');
-  while (upQ.length) {
-    const row = upQ[0]; b.innerText = '● ' + upQ.length; b.style.color = '#fcd34d';
-    for (let i = 0; i < 4; i++) { try { const r = await fetch(SB_URL + '/rest/v1/countries', { method: 'POST', headers: { ...hdr, 'Prefer': 'resolution=merge-duplicates' }, body: JSON.stringify(row) }); if (r.ok) break; } catch(e){} await new Promise(r=>setTimeout(r,500)); }
-    upQ.shift();
-  } runQ = false; b.innerText = '⚡ CDN'; b.style.color = '#38bdf8';
-}
-async function delCountry(id) {
-  if (prompt('Пароль (1234):') !== PASS || !confirm('Удалить?')) return;
-  countries = countries.filter(x => x.id !== id); await saveDB(countries); activeId = countries[0]?.id || null; renderAll(); if (activeId) renderArticle(activeId);
-  fetch(SB_URL + '/rest/v1/countries?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: hdr }).catch(()=>{});
-}
-function exportWiki() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(countries)], { type: 'application/json' })); a.download = 'seed.json'; a.click(); }
-function importWiki(e) {
-  const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
-  rd.onload = async ev => {
-    try {
-      const p = JSON.parse(ev.target.result), arr = Array.isArray(p) ? p : (p.countries || []);
-      const rows = arr.filter(x => x?.name && !x.id.startsWith('__')).map((x,i) => ({ id: String(x.id||Date.now()+i), name: String(x.name), author: x.author||'', motto: x.motto||'', capital: x.capital||'', gov: x.gov||'', pop: x.pop||'', currency: x.currency||'', lang: x.lang||'', founded: x.founded||'', desc: x.desc||'', flag: x.flag||'', likes: Number(x.likes)||0, created_at: Number(x.created_at)||Date.now() }));
-      rows.forEach(r => { const i = countries.findIndex(x => x.id === r.id); i >= 0 ? countries[i] = r : countries.push(r); });
-      await saveDB(countries); if (!activeId && countries.length) activeId = countries[0].id; renderAll(); if (activeId) renderArticle(activeId);
-      if (confirm('Загружено ' + rows.length + ' стран! Отправить в базу?')) enqUp(rows);
-    } catch (err) { alert('Ошибка'); }
-  }; rd.readAsText(f);
-}
-(async () => { await loadDB(); await loadSeed(); syncAll(); pingOnline(); setInterval(syncAll, 20000); setInterval(pingOnline, 12000); })();
+const SB_URL=['https:/','kwqolggdddcjnkvxehaz.supabase.co'].join('/'),SB_KEY='sb_publishable_P8UMXJPrZHDgzdg1Io3lzw_MS6hksS4',IMGBB='525186e8ca41d68936e9c0473ba3c23a';
+const CDN_ADM1=['https:/','cdn.jsdelivr.net','gh','nvkelso','natural-earth-vector@master','geojson','ne_50m_admin_1_states_provinces.geojson'].join('/');
+const CDN_WLD=['https:/','cdn.jsdelivr.net','gh','johan','world.geo.json@master','countries.geo.json'].join('/');
+const PASS='1234',FOTW_ID='__flag_of_the_week__',PRES_ID='__online_presence__',POL_ID='__world_provinces_v6__';
+const SID=localStorage.getItem('wiki_sid')||('u_'+Math.random().toString(36).slice(2,9));localStorage.setItem('wiki_sid',SID);
+let countries=[],regClaims=JSON.parse(localStorage.getItem('wiki_world_provs_v6')||'{}'),manualFotw=localStorage.getItem('wiki_fotw_id')||'',savedNick=localStorage.getItem('wiki_nick')||'';
+let liked=new Set(JSON.parse(localStorage.getItem('wiki_likes')||'[]')),activeId=null,isEd=false,edId=null,curFlag='',upImg=false,upQ=[],runQ=false,bgDl=false;
+let mapBuilt=false,cachedRegions=[],worldOutlineD='',paintMode=false,vb={x:40,y:20,w:920,h:430},drag=null,wasDragged=false;
+const hdr={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),escA=s=>String(s||'').replace(/"/g,'&quot;');
+const NEWS=[(a,b)=>'⚡ <b>Срочно:</b> '+a+' стягивает войска к границам '+b+'!',(a,b)=>'🤝 <b>Союз:</b> '+a+' и '+b+' подписали пакт.',(a,b)=>'🔥 <b>Ультиматум:</b> '+a+' выдвинула требования к '+b+'!'];
+function noFlag(){const c=document.createElement('canvas');c.width=160;c.height=100;const x=c.getContext('2d');x.fillStyle='#2b303b';x.fillRect(0,0,160,100);x.fillStyle='#9ca3af';x.font='bold 13px sans-serif';x.textAlign='center';x.fillText('НЕТ ФЛАГА',80,54);return c.toDataURL();}
+function switchTab(t){const m=t==='map';document.getElementById('wikiView').style.display=m?'none':'block';document.getElementById('mapView').style.display=m?'flex':'none';document.getElementById('tabWikiBtn').classList.toggle('active',!m);document.getElementById('tabMapBtn').classList.toggle('active',m);if(m)renderPoliticalMap();}
+function togglePaintMode(){if(!paintMode&&prompt('Пароль админа (1234):')!==PASS)return alert('Неверный пароль!');paintMode=!paintMode;document.getElementById('paintModeBtn').innerText=paintMode?'🖌 Захват провинций (ВКЛ)':'👁 Режим просмотра';document.getElementById('paintModeBtn').className=paintMode?'btn btn-primary':'btn btn-gray';document.getElementById('mapSel').style.display=paintMode?'inline-block':'none';document.getElementById('mapStatus').innerText=paintMode?'Выбери державу и кликай по провинциям мира!':'Приблизь колёсиком мыши и кликни по провинции';document.getElementById('mapCard').style.display='none';}
+function geomToPath(g){let d='',minX=9999,maxX=-9999,minY=9999,maxY=-9999;const ps=g.type==='Polygon'?[g.coordinates]:g.coordinates;ps.forEach(p=>p.forEach(r=>{r.forEach(([lon,lat],i)=>{const x=+(((lon+180)/360)*1000).toFixed(2),y=+(((90-lat)/180)*500).toFixed(2);d+=(i===0?'M':'L')+x+' '+y;if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;});d+='Z';}));return{d,minX,maxX,minY,maxY};}
+function subdivideCountry(f){const b=geomToPath(f.geometry),w=b.maxX-b.minX,h=b.maxY-b.minY,cn=f.properties?.name||f.id;let cols=1,rows=1;if(w>22||h>16){cols=3;rows=3;}else if(w>11||h>8){cols=2;rows=2;}else if(w>5||h>4){cols=2;rows=1;}if(cols===1&&rows===1)return[{rid:f.id,rname:cn,cname:'',d:b.d,minX:b.minX,maxX:b.maxX,minY:b.minY,maxY:b.maxY,clipId:null}];const sn={'2x1':['Западная ','Восточная '],'2x2':['Сев.-Зап. ','Сев.-Вост. ','Юго-Зап. ','Юго-Вост. '],'3x3':['Сев.-Зап. ','Северная ','Сев.-Вост. ','Западная ','Центральная ','Восточная ','Юго-Зап. ','Южная ','Юго-Вост. ']}[cols+'x'+rows]||[];const res=[],cw=w/cols,ch=h/rows;let idx=0;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x1=+(b.minX+c*cw).toFixed(2),y1=+(b.minY+r*ch).toFixed(2),x2=+(x1+cw).toFixed(2),y2=+(y1+ch).toFixed(2);res.push({rid:f.id+'_p'+idx,rname:(sn[idx]||'')+cn,cname:cn,d:'M'+x1+' '+y1+'L'+x2+' '+y1+'L'+x2+' '+y2+'L'+x1+' '+y2+'Z',minX:x1,maxX:x2,minY:y1,maxY:y2,clipId:'clip_'+f.id,countryD:b.d});idx++;}return res;}
+async function buildWorldRegions(){document.getElementById('mapStatus').innerText='⏳ Загружаем ВСЕ страны и провинции мира...';let adm1=null,world=null;try{const r=await fetch(CDN_ADM1);if(r.ok){const j=await r.json();if(j?.features?.length)adm1=j;}}catch(e){}try{const r=await fetch(CDN_WLD);if(r.ok){const j=await r.json();if(j?.features?.length)world=j;}}catch(e){}const cov=new Set(),list=[];if(adm1)adm1.features.forEach((f,i)=>{if(!f.geometry)return;const p=f.properties||{};if(p.adm0_a3)cov.add(p.adm0_a3);const b=geomToPath(f.geometry),rid=p.adm1_code||p.iso_3166_2||('adm_'+i);list.push({rid,rname:p.name_ru||p.name||p.gn_name||rid,cname:p.admin||p.geonunit||'',d:b.d,minX:b.minX,maxX:b.maxX,minY:b.minY,maxY:b.maxY,clipId:null});});if(world){let wd='';world.features.forEach(f=>{if(!f.geometry||f.id==='ATA')return;const b=geomToPath(f.geometry);wd+=b.d;if(!cov.has(f.id))subdivideCountry(f).forEach(s=>list.push(s));});worldOutlineD=wd;}cachedRegions=list;mapBuilt=true;}
+async function renderPoliticalMap(){const sel=document.getElementById('mapSel'),cur=sel.value;sel.innerHTML='<option value="">-- Выбери державу --</option>'+countries.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');if(cur)sel.value=cur;if(!mapBuilt)await buildWorldRegions();if(!cachedRegions.length)return document.getElementById('mapStatus').innerText='❌ Ошибка загрузки карты';document.getElementById('mapStatus').innerText='Провинций мира: '+cachedRegions.length+' (все страны и континенты) • Захвачено: '+Object.keys(regClaims).length;const ob={},cc={};cachedRegions.forEach(it=>{if(it.clipId&&it.countryD)cc[it.clipId]=it.countryD;const cid=regClaims[it.rid],own=cid?countries.find(x=>x.id===cid):null;if(own){if(!ob[cid])ob[cid]={c:own,minX:it.minX,maxX:it.maxX,minY:it.minY,maxY:it.maxY};else{const b=ob[cid];if(it.minX<b.minX)b.minX=it.minX;if(it.maxX>b.maxX)b.maxX=it.maxX;if(it.minY<b.minY)b.minY=it.minY;if(it.maxY>b.maxY)b.maxY=it.maxY;}}});let defs='<defs><filter id="sh" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.5" flood-color="#020617" flood-opacity="0.85"/></filter>';Object.entries(cc).forEach(([k,d])=>defs+='<clipPath id="'+k+'"><path d="'+d+'"/></clipPath>');Object.values(ob).forEach(({c,minX,maxX,minY,maxY})=>{const fs=(c.flag&&(c.flag.startsWith('data:')||c.flag.startsWith('http')))?c.flag:noFlag(),w=Math.max(2,+(maxX-minX).toFixed(2)),h=Math.max(2,+(maxY-minY).toFixed(2));defs+='<pattern id="pat_'+c.id+'" patternUnits="userSpaceOnUse" x="'+minX+'" y="'+minY+'" width="'+w+'" height="'+h+'"><image href="'+fs+'" x="0" y="0" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid slice"/></pattern>';});defs+='</defs>';let paths='<g filter="url(#sh)">';cachedRegions.forEach(it=>{const cid=regClaims[it.rid],own=cid?countries.find(x=>x.id===cid):null,fl=own?'url(#pat_'+own.id+')':'#2a364b',lbl=it.cname&&it.cname!==it.rname?(it.rname+' • '+it.cname):it.rname,ca=it.clipId?' clip-path="url(#'+it.clipId+')"':'';paths+='<path class="reg-poly'+(own?' claimed':'')+'"'+ca+' data-rid="'+escA(it.rid)+'" data-rname="'+escA(lbl)+'" fill="'+fl+'" d="'+it.d+'"/>';});paths+='</g>';const brd=worldOutlineD?'<path class="country-border" d="'+worldOutlineD+'"/>':'';let lbls='';Object.values(ob).forEach(({c,minX,maxX,minY,maxY})=>{const cx=+((minX+maxX)/2).toFixed(1),cy=+((minY+maxY)/2).toFixed(1),fs=Math.max(3.2,Math.min(7.5,+(Math.max(maxX-minX,maxY-minY)*0.14).toFixed(1)));lbls+='<text x="'+cx+'" y="'+cy+'" font-size="'+fs+'" font-weight="800" fill="#fff" text-anchor="middle" stroke="#090d16" stroke-width="'+(fs*0.32).toFixed(2)+'" paint-order="stroke" style="pointer-events:none">'+esc(c.name)+'</text>';});const svg=document.getElementById('polSvg');svg.innerHTML=defs+paths+brd+lbls;svg.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);const pill=document.getElementById('hoverPill');svg.querySelectorAll('.reg-poly').forEach(p=>{p.onmouseenter=()=>{const cid=regClaims[p.dataset.rid],own=cid?countries.find(x=>x.id===cid):null;pill.innerHTML='📍 <b>'+esc(p.dataset.rname)+'</b>'+(own?' — <span style="color:#fcd34d;font-weight:800">👑 '+esc(own.name)+'</span>':' <span style="color:#94a3b8">(свободно)</span>');};p.onclick=()=>{if(!wasDragged)onRegClick(p.dataset.rid,p.dataset.rname);};});}
+function onRegClick(rid,rname){if(paintMode){const cid=document.getElementById('mapSel').value;if(!cid)return alert('Выбери державу!');regClaims[rid]===cid?delete regClaims[rid]:regClaims[rid]=cid;localStorage.setItem('wiki_world_provs_v6',JSON.stringify(regClaims));enqUp([{id:POL_ID,name:'__PROVS__',desc:JSON.stringify(regClaims),created_at:0}]);renderPoliticalMap();}else{const cid=regClaims[rid],card=document.getElementById('mapCard');card.style.display='block';if(!cid){card.innerHTML='<div style="display:flex;justify-content:space-between"><b style="color:#e2e8f0;font-size:13px">🗺 '+esc(rname)+'</b><span style="cursor:pointer;color:#94a3b8" onclick="this.parentElement.parentElement.style.display=\'none\'">✕</span></div><div style="font-size:11.5px;color:#94a3b8;margin-top:5px">Нейтральная провинция</div>';return;}const c=countries.find(x=>x.id===cid);if(!c)return;const fs=(c.flag&&(c.flag.startsWith('data:')||c.flag.startsWith('http')))?c.flag:noFlag(),rc=Object.values(regClaims).filter(x=>x===cid).length;card.innerHTML='<div style="display:flex;gap:10px;align-items:center;margin-bottom:9px"><img src="'+fs+'" style="width:68px;height:44px;object-fit:cover;border-radius:6px;border:1px solid #fcd34d"><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between"><b style="color:#fcd34d;font-size:14px">'+esc(c.name)+'</b><span style="cursor:pointer;color:#94a3b8" onclick="document.getElementById(\'mapCard\').style.display=\'none\'">✕</span></div><div style="font-size:11.5px;color:#e5e7eb">📍 '+esc(rname)+'</div><div style="font-size:11px;color:#9ca3af">Провинций: <b style="color:#fcd34d">'+rc+'</b></div></div></div><button class="btn btn-primary" style="width:100%" onclick="switchTab(\'wiki\');openCountry(\''+c.id+'\')">📖 Открыть статью</button>';}}
+function zoomMap(f){const nw=Math.max(15,Math.min(1000,vb.w/f)),nh=nw*(430/920);vb.x+=(vb.w-nw)/2;vb.y+=(vb.h-nh)/2;vb.w=nw;vb.h=nh;document.getElementById('polSvg').setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);}
+function resetZoom(){vb={x:40,y:20,w:920,h:430};document.getElementById('polSvg').setAttribute('viewBox','40 20 920 430');}
+const stg=document.getElementById('mapStage');stg.onwheel=e=>{e.preventDefault();zoomMap(e.deltaY<0?1.38:0.72);};stg.onmousedown=e=>{if(e.button===0){wasDragged=false;drag={x:e.clientX,y:e.clientY,vx:vb.x,vy:vb.y};}};window.onmousemove=e=>{if(!drag)return;if(Math.abs(e.clientX-drag.x)>4||Math.abs(e.clientY-drag.y)>4)wasDragged=true;const r=stg.getBoundingClientRect();vb.x=drag.vx-((e.clientX-drag.x)/r.width)*vb.w;vb.y=drag.vy-((e.clientY-drag.y)/r.height)*vb.h;document.getElementById('polSvg').setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);};window.onmouseup=()=>{drag=null;};
+async function pingOnline(){try{const r=await fetch(SB_URL+'/rest/v1/countries?id=eq.'+PRES_ID+'&select=id,desc',{headers:hdr});let s={};if(r.ok){const rw=await r.json();if(rw[0]?.desc)try{s=JSON.parse(rw[0].desc);}catch(e){}}const now=Date.now();s[SID]=now;Object.keys(s).forEach(k=>{if(now-s[k]>35000)delete s[k];});document.getElementById('onlineUsersBadge').innerText='🟢 '+Math.max(1,Object.keys(s).length);await fetch(SB_URL+'/rest/v1/countries',{method:'POST',headers:{...hdr,'Prefer':'resolution=merge-duplicates'},body:JSON.stringify({id:PRES_ID,name:'__ONLINE__',desc:JSON.stringify(s),created_at:0})});}catch(e){}}
+function openDB(){return new Promise(res=>{const q=indexedDB.open('FastWorldWikiDB',1);q.onupgradeneeded=()=>q.result.createObjectStore('store');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);});}
+async function saveDB(l){const db=await openDB();if(db)db.transaction('store','readwrite').objectStore('store').put(l,'countries_list');}
+async function loadDB(){const db=await openDB();if(!db)return;return new Promise(res=>{const q=db.transaction('store','readonly').objectStore('store').get('countries_list');q.onsuccess=()=>{if(Array.isArray(q.result)&&q.result.length){countries=q.result.filter(x=>x&&!x.id.startsWith('__'));activeId=countries[0].id;renderAll();openCountry(activeId);}res();};q.onerror=()=>res();});}
+async function loadSeed(){try{const r=await fetch('seed.json?v='+Date.now());if(!r.ok)return;const d=await r.json(),list=(Array.isArray(d)?d:(d.countries||[])).filter(x=>x&&!x.id.startsWith('__'));if(!list.length)return;const map=new Map();list.forEach(c=>map.set(c.id,c));countries.forEach(c=>{const o=map.get(c.id);map.set(c.id,o?{...o,...c,flag:c.flag||o.flag}:c);});countries=Array.from(map.values()).sort((a,b)=>Number(a.id)-Number(b.id));await saveDB(countries);if(!activeId&&countries.length)activeId=countries[0].id;renderAll();if(activeId&&!isEd)renderArticle(activeId);}catch(e){}}
+async function syncAll(man=false){if(isEd||runQ)return;const b=document.getElementById('connBadge');if(man){b.innerText='● Синхр...';b.style.color='#fcd34d';}try{const cols='id,name,motto,capital,gov,pop,currency,lang,founded,desc,author,likes,created_at';const r=await fetch(SB_URL+'/rest/v1/countries?select='+cols+'&order=id.asc',{headers:hdr});if(!r.ok)throw 0;const rows=await r.json(),cfg=rows.find(x=>x.id===FOTW_ID),pm=rows.find(x=>x.id===POL_ID);if(cfg){manualFotw=cfg.motto||'';localStorage.setItem('wiki_fotw_id',manualFotw);}if(pm?.desc){try{regClaims=JSON.parse(pm.desc);localStorage.setItem('wiki_world_provs_v6',pm.desc);}catch(e){}}const map=new Map();countries.forEach(c=>map.set(c.id,c));rows.filter(x=>!x.id.startsWith('__')).forEach(it=>{const ex=map.get(it.id);if(ex){Object.assign(ex,it);if(!ex.flag)ex._nf=true;}else map.set(it.id,{...it,_nf:true});});countries=Array.from(map.values()).sort((a,b)=>Number(a.id)-Number(b.id));await saveDB(countries);b.innerText='⚡ CDN';b.style.color='#38bdf8';if(!activeId&&countries.length)activeId=countries[0].id;renderAll();if(!isEd&&activeId)renderArticle(activeId);if(document.getElementById('mapView').style.display==='flex')renderPoliticalMap();if(countries.some(c=>c._nf))fetchFlags();}catch(e){b.innerText='⚡ Кэш';b.style.color='#fcd34d';}}
+async function fetchFlags(){if(bgDl)return;bgDl=true;try{while(true){const m=countries.filter(c=>c._nf);if(!m.length)break;const ids=m.slice(-3).map(c=>'"'+c.id+'"').join(',');const r=await fetch(SB_URL+'/rest/v1/countries?id=in.('+encodeURIComponent(ids)+')&select=id,flag',{headers:hdr});if(!r.ok)break;const res=await r.json();res.forEach(f=>{const c=countries.find(x=>x.id===f.id);if(c){c.flag=f.flag||'';delete c._nf;}});await saveDB(countries);renderAll();if(!isEd&&res.some(x=>x.id===activeId))renderArticle(activeId);await new Promise(r=>setTimeout(r,150));}}catch(e){}bgDl=false;}
+function getWinner(){if(!countries.length)return null;if(manualFotw){const m=countries.find(c=>c.id===manualFotw);if(m)return m;}return countries.reduce((b,c)=>(Number(c.likes)||0)>(Number(b.likes)||0)?c:b,countries[countries.length-1]);}
+function renderAll(){document.getElementById('storageBar').innerText='Стран: '+countries.length;const w=getWinner(),fb=document.getElementById('fotwContainer');if(w){const fs=(w.flag&&(w.flag.startsWith('data:')||w.flag.startsWith('http')))?w.flag:noFlag();fb.innerHTML='<div class="fotw-card" onclick="switchTab(\'wiki\');openCountry(\''+w.id+'\')"><div class="fotw-label"><span>👑 Флаг недели</span><span>'+(manualFotw===w.id?'★ ТОП':'🔥 '+(Number(w.likes)||0))+'</span></div><div class="fotw-main"><img class="fotw-flag" src="'+fs+'"><div style="overflow:hidden"><div class="fotw-name">'+esc(w.name)+'</div><div class="fotw-sub">'+(w.motto?'«'+esc(w.motto)+'»':'Лидер рейтинга')+'</div></div></div></div>';}const cnt={};countries.forEach(c=>{const a=(c.author||'').trim()||'Без автора';cnt[a]=(cnt[a]||0)+1;});const chips=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([n,k])=>'<span class="author-chip" onclick="filterAu(\''+escA(n==='Без автора'?'':n)+'\')">'+esc(n)+': <b>'+k+'</b></span>').join('');document.getElementById('authorsBox').innerHTML='<div class="authors-head"><span>🏆 Всего: '+countries.length+'</span><span>Авторы</span></div><div class="authors-list">'+chips+'</div>';if(!document.getElementById('newsContainer').innerHTML&&countries.length>=2)renderNews();renderSidebar();}
+function renderNews(){if(countries.length<2)return;const i1=Math.floor(Math.random()*countries.length);let i2=Math.floor(Math.random()*countries.length);if(i2===i1)i2=(i1+1)%countries.length;const l1='<span class="news-link" onclick="openCountry(\''+countries[i1].id+'\')">'+esc(countries[i1].name)+'</span>',l2='<span class="news-link" onclick="openCountry(\''+countries[i2].id+'\')">'+esc(countries[i2].name)+'</span>';document.getElementById('newsContainer').innerHTML='<div class="news-ticker"><span class="news-badge">Новости</span><div class="news-text">'+NEWS[Math.floor(Math.random()*NEWS.length)](l1,l2)+'</div><button class="btn btn-gray" style="padding:3px 8px" onclick="renderNews()">🎲</button></div>';}
+function filterAu(n){const i=document.getElementById('searchInput');i.value=i.value===n?'':n;renderSidebar();}
+function openRandom(){if(countries.length){switchTab('wiki');openCountry(countries[Math.floor(Math.random()*countries.length)].id);}}
+function renderSidebar(){const q=document.getElementById('searchInput').value.toLowerCase().trim(),list=document.getElementById('countryList'),w=getWinner();list.innerHTML='';countries.filter(c=>c.name.toLowerCase().includes(q)||(c.desc||'').toLowerCase().includes(q)||(c.author||'').toLowerCase().includes(q)).forEach(c=>{const d=document.createElement('div');d.className='nav-item'+(c.id===activeId?' active':'');d.onclick=()=>{switchTab('wiki');openCountry(c.id);};const img=document.createElement('img');img.className='nav-flag';img.src=(c.flag&&(c.flag.startsWith('data:')||c.flag.startsWith('http')))?c.flag:noFlag();const t=document.createElement('div');t.className='nav-title';t.innerText=(w&&c.id===w.id?'👑 ':'')+c.name;const lk=Number(c.likes)||0,sp=document.createElement('span');sp.className='nav-likes';sp.innerText=lk>0?'🔥'+lk:'';if(!lk)sp.style.display='none';d.append(img,t,sp);list.append(d);});}
+async function openCountry(id){isEd=false;edId=null;activeId=id;renderSidebar();renderArticle(id);const c=countries.find(x=>x.id===id);if(c&&c._nf){try{const r=await fetch(SB_URL+'/rest/v1/countries?id=eq.'+encodeURIComponent(id)+'&select=*',{headers:hdr});if(r.ok){const rw=await r.json();if(rw[0]){Object.assign(c,rw[0]);delete c._nf;await saveDB(countries);renderAll();if(!isEd&&activeId===id)renderArticle(id);}}}catch(e){}}}
+function renderArticle(id){const c=countries.find(x=>x.id===id);if(!c)return;const tbl=[['Автор',c.author],['Столица',c.capital],['Правление',c.gov],['Население',c.pop],['Язык',c.lang],['Валюта',c.currency],['Основана',c.founded]].filter(r=>r[1]&&r[1].trim()).map(r=>'<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td></tr>').join('');const fs=(c.flag&&(c.flag.startsWith('data:')||c.flag.startsWith('http')))?c.flag:noFlag(),w=getWinner(),lk=Number(c.likes)||0,isl=liked.has(c.id);document.getElementById('mainContent').innerHTML='<div class="wiki-container"><div class="wiki-header"><div><h1>'+esc(c.name)+(w&&c.id===w.id?' <span class="crown-pill">👑 Флаг недели</span>':'')+'</h1>'+(c.motto?'<div class="wiki-subtitle">Девиз: «'+esc(c.motto)+'»</div>':'')+'</div><div style="display:flex;gap:6px"><button class="btn btn-gold" onclick="setFotw(\''+c.id+'\')">👑 В топ</button><button class="btn btn-gray" onclick="editCheck(\''+c.id+'\')">✏️ Редактировать</button><button class="btn btn-red" onclick="delCountry(\''+c.id+'\')">🗑</button></div></div><div class="wiki-body"><div class="wiki-text">'+esc(c.desc||'Описание пока не добавлено.')+'</div><div class="infobox"><div class="infobox-title">'+esc(c.name)+'</div><div class="infobox-flag-wrap"><img class="infobox-flag" src="'+fs+'"><button class="like-btn '+(isl?'liked':'')+'" onclick="toggleLike(\''+c.id+'\')">🔥 '+(isl?'Голос учтён':'Голосовать')+' ('+lk+')</button><button class="btn btn-gray" style="width:100%" onclick="dlFlag(\''+c.id+'\')">⬇ Скачать флаг</button></div><table class="infobox-table">'+(tbl||'<tr><td colspan="2" style="text-align:center;color:#9ca3af">Нет данных</td></tr>')+'</table></div></div></div>';}
+async function toggleLike(id){const c=countries.find(x=>x.id===id);if(!c)return;const h=liked.has(id);c.likes=h?Math.max(0,(Number(c.likes)||0)-1):(Number(c.likes)||0)+1;h?liked.delete(id):liked.add(id);localStorage.setItem('wiki_likes',JSON.stringify(Array.from(liked)));await saveDB(countries);renderAll();renderArticle(id);fetch(SB_URL+'/rest/v1/countries?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:hdr,body:JSON.stringify({likes:c.likes})}).catch(()=>{});}
+async function setFotw(id){const p=prompt('Пароль (1234) или 0 для авто:');if(p==='0'){manualFotw='';localStorage.removeItem('wiki_fotw_id');renderAll();renderArticle(id);enqUp([{id:FOTW_ID,name:'__CFG__',motto:'',created_at:0}]);return;}if(p!==PASS)return alert('Неверный пароль!');manualFotw=id;localStorage.setItem('wiki_fotw_id',id);renderAll();renderArticle(id);enqUp([{id:FOTW_ID,name:'__CFG__',motto:id,created_at:0}]);}
+function dlFlag(id){const c=countries.find(x=>x.id===id);if(!c?.flag)return;const a=document.createElement('a');a.href=c.flag;a.target='_blank';a.download=c.name+'_flag.png';a.click();}
+function editCheck(id){if(prompt('Пароль (1234):')===PASS)openEditor(id);else alert('Неверный пароль!');}
+function openEditor(id=null){switchTab('wiki');isEd=true;edId=id;const c=id?countries.find(x=>x.id===id):null;curFlag=c?.flag||'';document.getElementById('mainContent').innerHTML='<div class="editor-card"><h2 style="margin:0;color:var(--g1)">'+(c?'Редактировать':'Новая страна')+'</h2><div class="flag-upload-row"><img id="edPrev" class="flag-preview" src="'+(curFlag||noFlag())+'"><div style="display:flex;flex-direction:column;gap:5px"><label for="edFile" class="btn btn-primary" style="width:fit-content">📁 Выбрать флаг</label><input type="file" id="edFile" accept="image/*" style="display:none" onchange="onFile(event)"><span id="cdnSt" style="font-size:12px;color:#34d399">CDN загрузка</span></div></div><div class="form-grid"><div class="field"><label>Название *</label><input id="edName" value="'+escA(c?.name)+'"></div><div class="field"><label>Автор *</label><input id="edAuth" value="'+escA(c?.author||savedNick)+'"></div><div class="field"><label>Девиз</label><input id="edMot" value="'+escA(c?.motto)+'"></div><div class="field"><label>Столица</label><input id="edCap" value="'+escA(c?.capital)+'"></div><div class="field"><label>Правление</label><input id="edGov" value="'+escA(c?.gov)+'"></div><div class="field"><label>Население</label><input id="edPop" value="'+escA(c?.pop)+'"></div><div class="field"><label>Валюта</label><input id="edCur" value="'+escA(c?.currency)+'"></div><div class="field"><label>Язык</label><input id="edLng" value="'+escA(c?.lang)+'"></div><div class="field"><label>Основана</label><input id="edFnd" value="'+escA(c?.founded)+'"></div></div><div class="field"><label>Подробное описание</label><textarea id="edDesc">'+esc(c?.desc)+'</textarea></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-gray" onclick="isEd=false;renderArticle(activeId)">Отмена</button><button class="btn btn-primary" id="saveBtn" onclick="saveCountry()">🚀 Опубликовать</button></div></div>';}
+async function uploadImgBB(du){if(!du?.startsWith('data:image'))return du;try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=du;});const w=Math.min(900,img.width||900),h=Math.round((img.height||560)*(w/(img.width||900))),cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);const fd=new FormData();fd.append('key',IMGBB);fd.append('image',cv.toDataURL('image/png').split(',')[1]);const r=await fetch(['https:/','imgbb.com','1','upload'].join('/'),{method:'POST',body:fd});const j=await r.json();if(j?.success&&j?.data?.url)return j.data.url;return cv.toDataURL('image/webp',0.78);}catch(e){return du;}}
+function onFile(e){const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=async ev=>{document.getElementById('edPrev').src=ev.target.result;upImg=true;document.getElementById('saveBtn').disabled=true;document.getElementById('cdnSt').innerText='⏳ Загрузка...';curFlag=await uploadImgBB(ev.target.result);upImg=false;document.getElementById('saveBtn').disabled=false;document.getElementById('cdnSt').innerText='✅ Готово!';};rd.readAsDataURL(f);}
+async function saveCountry(){if(upImg)return;const name=document.getElementById('edName').value.trim();if(!name)return alert('Введи название!');const author=document.getElementById('edAuth').value.trim();if(author){savedNick=author;localStorage.setItem('wiki_nick',author);}const id=edId||String(Date.now()),ex=edId?countries.find(x=>x.id===edId):null,flag=curFlag.startsWith('data:')?await uploadImgBB(curFlag):curFlag;const row={id,name,author,flag,motto:document.getElementById('edMot').value.trim(),capital:document.getElementById('edCap').value.trim(),gov:document.getElementById('edGov').value.trim(),pop:document.getElementById('edPop').value.trim(),currency:document.getElementById('edCur').value.trim(),lang:document.getElementById('edLng').value.trim(),founded:document.getElementById('edFnd').value.trim(),desc:document.getElementById('edDesc').value.trim(),likes:ex?(Number(ex.likes)||0):0,created_at:Date.now()};isEd=false;edId=null;activeId=id;const idx=countries.findIndex(x=>x.id===id);idx>=0?countries[idx]=row:countries.push(row);await saveDB(countries);renderAll();renderArticle(id);enqUp([row]);}
+function enqUp(rows){rows.forEach(r=>{upQ=upQ.filter(x=>x.id!==r.id);upQ.push(r);});runUp();}
+async function runUp(){if(runQ||!upQ.length)return;runQ=true;const b=document.getElementById('connBadge');while(upQ.length){const row=upQ[0];b.innerText='● '+upQ.length;b.style.color='#fcd34d';for(let i=0;i<4;i++){try{const r=await fetch(SB_URL+'/rest/v1/countries',{method:'POST',headers:{...hdr,'Prefer':'resolution=merge-duplicates'},body:JSON.stringify(row)});if(r.ok)break;}catch(e){}await new Promise(r=>setTimeout(r,500));}upQ.shift();}runQ=false;b.innerText='⚡ CDN';b.style.color='#38bdf8';}
+async function delCountry(id){if(prompt('Пароль (1234):')!==PASS||!confirm('Удалить?'))return;countries=countries.filter(x=>x.id!==id);await saveDB(countries);activeId=countries[0]?.id||null;renderAll();if(activeId)renderArticle(activeId);fetch(SB_URL+'/rest/v1/countries?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:hdr}).catch(()=>{});}
+function exportWiki(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(countries)],{type:'application/json'}));a.download='seed.json';a.click();}
+function importWiki(e){const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=async ev=>{try{const p=JSON.parse(ev.target.result),arr=Array.isArray(p)?p:(p.countries||[]);const rows=arr.filter(x=>x?.name&&!x.id.startsWith('__')).map((x,i)=>({id:String(x.id||Date.now()+i),name:String(x.name),author:x.author||'',motto:x.motto||'',capital:x.capital||'',gov:x.gov||'',pop:x.pop||'',currency:x.currency||'',lang:x.lang||'',founded:x.founded||'',desc:x.desc||'',flag:x.flag||'',likes:Number(x.likes)||0,created_at:Number(x.created_at)||Date.now()}));rows.forEach(r=>{const i=countries.findIndex(x=>x.id===r.id);i>=0?countries[i]=r:countries.push(r);});await saveDB(countries);if(!activeId&&countries.length)activeId=countries[0].id;renderAll();if(activeId)renderArticle(activeId);if(confirm('Загружено '+rows.length+' стран! Отправить в базу?'))enqUp(rows);}catch(err){alert('Ошибка');}};rd.readAsText(f);}
+(async()=>{await loadDB();await loadSeed();syncAll();pingOnline();setInterval(syncAll,20000);setInterval(pingOnline,12000);})();
 </script>
 </body>
 </html>
