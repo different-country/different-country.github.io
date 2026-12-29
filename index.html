@@ -166,12 +166,18 @@ function detectTerr() {
   return { own, mapd };
 }
 async function renderMap() {
+  if (typeof L === 'undefined') { document.getElementById('mapHud').innerHTML = '❌ Не удалось загрузить Leaflet'; return; }
   if (!lMap) {
     lMap = L.map('worldMap', { worldCopyJump: true, minZoom: 2 }).setView([25, 18], 2);
     L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}{r}.png', { attribution: '© OpenStreetMap' }).addTo(lMap);
   }
-  setTimeout(() => lMap.invalidateSize(), 80);
-  if (!geoData) { try { const r = await fetch('https://jsdelivr.net'); if (r.ok) geoData = await r.json(); } catch(e){} }
+  setTimeout(() => lMap.invalidateSize(), 100);
+  if (!geoData) {
+    try {
+      const r = await fetch('https://githubusercontent.com');
+      if (r.ok) geoData = await r.json();
+    } catch(e){}
+  }
   const { own, mapd } = detectTerr();
   document.getElementById('mapHud').innerHTML = '<b style="color:#fcd34d">🗺 Карта мира</b><br>Держав на карте: <b>' + mapd.length + '</b> из ' + countries.length + '<br>Регионов закрашено: <b>' + Object.keys(own).length + '</b>';
   if (geoLyr) lMap.removeLayer(geoLyr); if (pinLyr) lMap.removeLayer(pinLyr); pinLyr = L.layerGroup().addTo(lMap);
@@ -189,7 +195,7 @@ async function renderMap() {
     const reg = fnd.find(x => own[x.iso]?.c.id === c.id) || fnd[0]; if (!reg) return;
     const fs = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? c.flag : noFlag();
     const ic = L.divIcon({ className: '', html: '<img class="flag-pin" src="' + fs + '">', iconSize: [34, 22], iconAnchor: [17, 11] });
-    L.marker([reg.lat, reg.lng], { icon: ic }).addTo(pinLyr).bindPopup('<div style="text-align:center;min-width:170px"><img src="'+fs+'" style="width:110px;height:68px;object-fit:cover;border-radius:5px;border:1px solid #fcd34d"><br><b style="color:#fcd34d">'+esc(c.name)+'</b><br><small>'+esc(fnd.map(x=>x.rn).join(', '))+'</small><br><button class="btn btn-primary" style="margin-top:6px;padding:5px 8px;width:100%" onclick="switchTab(\'wiki\');openCountry(\''+c.id+'\')">📖 Открыть статью</button></div>');
+    L.marker([reg.lat, reg.lng], { icon: ic }).addTo(pinLayer).bindPopup('<div style="text-align:center;min-width:170px"><img src="'+fs+'" style="width:110px;height:68px;object-fit:cover;border-radius:5px;border:1px solid #fcd34d"><br><b style="color:#fcd34d">'+esc(c.name)+'</b><br><small>'+esc(fnd.map(x=>x.rn).join(', '))+'</small><br><button class="btn btn-primary" style="margin-top:6px;padding:5px 8px;width:100%" onclick="switchTab(\'wiki\');openCountry(\''+c.id+'\')">📖 Открыть статью</button></div>');
   });
 }
 async function pingOnline() {
