@@ -101,7 +101,7 @@
   <div class="top-tabs"><button class="tab-btn active" id="tabWikiBtn" onclick="switchTab('wiki')">📖 Энциклопедия</button><button class="tab-btn" id="tabMapBtn" onclick="switchTab('map')">🗺 Политическая карта</button></div>
   <div class="content" id="wikiView"><div id="newsContainer"></div><div id="mainContent"><div style="text-align:center;padding:50px;color:var(--mut)"><h2>Загружаем...</h2></div></div></div>
   <div id="mapView">
-    <div class="map-bar"><button class="btn btn-gray" id="paintModeBtn" onclick="togglePaintMode()">👁 Режим просмотра</button><select class="map-select" id="mapSel" style="display:none" onchange="onMapCountryChange()"></select><select class="map-select" id="puppetSel" style="display:none" onchange="onPuppetChange()"></select><button class="btn btn-gold" id="fillCountryBtn" style="display:none" onclick="toggleFillCountry()">🌍 Вся страна: ВЫКЛ</button><button class="btn btn-gold" id="capModeBtn" style="display:none" onclick="toggleCapMode()">⭐ Столица: ВЫКЛ</button><button class="btn btn-gold" id="realPupBtn" style="display:none" onclick="toggleRealPupMode()">👑 Марионетка (страна): ВЫКЛ</button><button class="btn btn-primary" id="autoClaimBtn" style="display:none" onclick="autoClaimFromText()">✨ Авто по описанию</button><span id="mapStatus" style="font-size:12px;color:#cbd5e1">Загружаем карту...</span></div>
+    <div class="map-bar"><button class="btn btn-gray" id="paintModeBtn" onclick="togglePaintMode()">👁 Режим просмотра</button><select class="map-select" id="mapSel" style="display:none" onchange="onMapCountryChange()"></select><select class="map-select" id="puppetSel" style="display:none" onchange="onPuppetChange()"></select><button class="btn btn-gold" id="fillCountryBtn" style="display:none" onclick="toggleFillCountry()">🌍 Вся страна: ВЫКЛ</button><button class="btn btn-gold" id="capModeBtn" style="display:none" onclick="toggleCapMode()">⭐ Столица: ВЫКЛ</button><button class="btn btn-gold" id="realPupBtn" style="display:none" onclick="toggleRealPupMode()">👑 Марионетка (страна): ВЫКЛ</button><button class="btn btn-primary" id="autoClaimBtn" style="display:none" onclick="autoClaimFromText()">✨ Авто по описанию</button><button class="btn btn-red" id="clearCountryBtn" style="display:none" onclick="clearCountryMap()">🗑 Очистить страну</button><span id="mapStatus" style="font-size:12px;color:#cbd5e1">Загружаем карту...</span></div>
     <div class="map-stage" id="mapStage"><div class="map-hover-pill" id="hoverPill">Наведи на регион</div><svg id="polSvg" viewBox="40 20 920 430"></svg><div class="map-zoom"><button class="btn btn-gray" onclick="zoomMap(1.5)">➕</button><button class="btn btn-gray" onclick="zoomMap(0.66)">➖</button><button class="btn btn-gray" onclick="resetZoom()">🎯</button></div><div class="map-card" id="mapCard"></div></div>
   </div>
 </div>
@@ -154,12 +154,28 @@ function onPuppetChange(){
   if(over)puppets[cid]=over;else delete puppets[cid];
   saveMapState();drawSvg();
 }
+function clearCountryMap(){
+  const cid=document.getElementById('mapSel').value;
+  if(!cid)return alert('Сначала выбери державу в списке!');
+  const c=countries.find(x=>x.id===cid),cname=c?c.name:cid;
+  let removed=0;
+  Object.keys(regClaims).forEach(rid=>{if(regClaims[rid]===cid){delete regClaims[rid];removed++;}});
+  Object.keys(realPuppets).forEach(a3=>{if(realPuppets[a3]===cid){delete realPuppets[a3];removed++;}});
+  Object.keys(puppets).forEach(k=>{if(k===cid||puppets[k]===cid)delete puppets[k];});
+  if(capitals[cid])delete capitals[cid];
+  if(!removed)return alert('У «'+cname+'» и так нет территорий на карте!');
+  if(!confirm('Удалить ВСЕ территории, столицу и марионеток державы «'+cname+'» с карты?'))return;
+  saveMapState();
+  onMapCountryChange();
+  document.getElementById('mapStatus').innerText='🗑 Удалены все территории «'+cname+'» • Осталось захвачено: '+Object.keys(regClaims).length;
+  drawSvg();
+}
 function togglePaintMode(){
   if(!paintMode&&prompt('Пароль админа (1234):')!==PASS)return alert('Неверный пароль!');
   paintMode=!paintMode;
   document.getElementById('paintModeBtn').innerText=paintMode?'🖌 Захват регионов (ВКЛ)':'👁 Режим просмотра';
   document.getElementById('paintModeBtn').className=paintMode?'btn btn-primary':'btn btn-gray';
-  ['mapSel','puppetSel','fillCountryBtn','capModeBtn','realPupBtn','autoClaimBtn'].forEach(id=>{document.getElementById(id).style.display=paintMode?'inline-block':'none';});
+  ['mapSel','puppetSel','fillCountryBtn','capModeBtn','realPupBtn','autoClaimBtn','clearCountryBtn'].forEach(id=>{document.getElementById(id).style.display=paintMode?'inline-block':'none';});
   if(paintMode)onMapCountryChange();
   document.getElementById('mapStatus').innerText=paintMode?'Выбери державу и кликай по карте!':'Регионов мира: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
   document.getElementById('mapCard').style.display='none';
