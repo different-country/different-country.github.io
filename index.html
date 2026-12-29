@@ -101,7 +101,7 @@
   <div class="top-tabs"><button class="tab-btn active" id="tabWikiBtn" onclick="switchTab('wiki')">📖 Энциклопедия</button><button class="tab-btn" id="tabMapBtn" onclick="switchTab('map')">🗺 Политическая карта</button></div>
   <div class="content" id="wikiView"><div id="newsContainer"></div><div id="mainContent"><div style="text-align:center;padding:50px;color:var(--mut)"><h2>Загружаем...</h2></div></div></div>
   <div id="mapView">
-    <div class="map-bar"><button class="btn btn-gray" id="paintModeBtn" onclick="togglePaintMode()">👁 Режим просмотра</button><select class="map-select" id="mapSel" style="display:none" onchange="onMapCountryChange()"></select><select class="map-select" id="puppetSel" style="display:none" onchange="onPuppetChange()"></select><button class="btn btn-gold" id="fillCountryBtn" style="display:none" onclick="toggleFillCountry()">🌍 Вся страна: ВЫКЛ</button><button class="btn btn-gold" id="capModeBtn" style="display:none" onclick="toggleCapMode()">⭐ Столица: ВЫКЛ</button><button class="btn btn-primary" id="autoClaimBtn" style="display:none" onclick="autoClaimFromText()">✨ Авто по описанию</button><span id="mapStatus" style="font-size:12px;color:#cbd5e1">Загружаем карту...</span></div>
+    <div class="map-bar"><button class="btn btn-gray" id="paintModeBtn" onclick="togglePaintMode()">👁 Режим просмотра</button><select class="map-select" id="mapSel" style="display:none" onchange="onMapCountryChange()"></select><select class="map-select" id="puppetSel" style="display:none" onchange="onPuppetChange()"></select><button class="btn btn-gold" id="fillCountryBtn" style="display:none" onclick="toggleFillCountry()">🌍 Вся страна: ВЫКЛ</button><button class="btn btn-gold" id="capModeBtn" style="display:none" onclick="toggleCapMode()">⭐ Столица: ВЫКЛ</button><button class="btn btn-gold" id="realPupBtn" style="display:none" onclick="toggleRealPupMode()">👑 Марионетка (страна): ВЫКЛ</button><button class="btn btn-primary" id="autoClaimBtn" style="display:none" onclick="autoClaimFromText()">✨ Авто по описанию</button><span id="mapStatus" style="font-size:12px;color:#cbd5e1">Загружаем карту...</span></div>
     <div class="map-stage" id="mapStage"><div class="map-hover-pill" id="hoverPill">Наведи на регион</div><svg id="polSvg" viewBox="40 20 920 430"></svg><div class="map-zoom"><button class="btn btn-gray" onclick="zoomMap(1.5)">➕</button><button class="btn btn-gray" onclick="zoomMap(0.66)">➖</button><button class="btn btn-gray" onclick="resetZoom()">🎯</button></div><div class="map-card" id="mapCard"></div></div>
   </div>
 </div>
@@ -115,35 +115,37 @@ const CDN_WLD=RAW_GH+'johan/world.geo.json/master/countries.geo.json';
 const PASS='1234',FOTW_ID='__flag_of_the_week__',PRES_ID='__online_presence__',POL_ID='__real_regions_v8__';
 const SID=localStorage.getItem('wiki_sid')||('u_'+Math.random().toString(36).slice(2,9));localStorage.setItem('wiki_sid',SID);
 let countries=[],rawMap=JSON.parse(localStorage.getItem('wiki_real_regions_v8')||'{}');
-let regClaims=rawMap._claims?rawMap._claims:rawMap,capitals=rawMap._caps||{},puppets=rawMap._puppets||{};
+let regClaims=rawMap._claims?rawMap._claims:rawMap,capitals=rawMap._caps||{},puppets=rawMap._puppets||{},realPuppets=rawMap._rpup||{};
 let manualFotw=localStorage.getItem('wiki_fotw_id')||'',savedNick=localStorage.getItem('wiki_nick')||'';
 let liked=new Set(JSON.parse(localStorage.getItem('wiki_likes')||'[]')),activeId=null,isEd=false,edId=null,curFlag='',upImg=false,upQ=[],runQ=false,bgDl=false;
-let mapLoaded=false,cachedRegions=[],worldOutlineD='',paintMode=false,fillWholeCountry=false,capMode=false,vb={x:40,y:20,w:920,h:430},drag=null,wasDragged=false;
+let mapLoaded=false,cachedRegions=[],worldOutlineD='',paintMode=false,fillWholeCountry=false,capMode=false,realPupMode=false,vb={x:40,y:20,w:920,h:430},drag=null,wasDragged=false;
 const hdr={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
 const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),escA=s=>String(s||'').replace(/"/g,'&quot;');
 const NEWS=[(a,b)=>'⚡ <b>Срочно:</b> '+a+' стягивает войска к границам '+b+'!',(a,b)=>'🤝 <b>Союз:</b> '+a+' и '+b+' подписали пакт.',(a,b)=>'🔥 <b>Ультиматум:</b> '+a+' выдвинула требования к '+b+'!'];
 function saveMapState(){
-  const pack={_claims:regClaims,_caps:capitals,_puppets:puppets};
+  const pack={_claims:regClaims,_caps:capitals,_puppets:puppets,_rpup:realPuppets};
   localStorage.setItem('wiki_real_regions_v8',JSON.stringify(pack));
   enqUp([{id:POL_ID,name:'__REGIONS__',desc:JSON.stringify(pack),created_at:0}]);
 }
 function unpackMapState(obj){
   if(!obj)return;
-  if(obj._claims){regClaims=obj._claims||{};capitals=obj._caps||{};puppets=obj._puppets||{};}
+  if(obj._claims){regClaims=obj._claims||{};capitals=obj._caps||{};puppets=obj._puppets||{};realPuppets=obj._rpup||{};}
   else{regClaims=obj;}
 }
 function noFlag(){const c=document.createElement('canvas');c.width=160;c.height=100;const x=c.getContext('2d');x.fillStyle='#2b303b';x.fillRect(0,0,160,100);x.fillStyle='#9ca3af';x.font='bold 13px sans-serif';x.textAlign='center';x.fillText('НЕТ ФЛАГА',80,54);return c.toDataURL();}
 function switchTab(t){const m=t==='map';document.getElementById('wikiView').style.display=m?'none':'block';document.getElementById('mapView').style.display=m?'flex':'none';document.getElementById('tabWikiBtn').classList.toggle('active',!m);document.getElementById('tabMapBtn').classList.toggle('active',m);if(m)initMap();}
-function toggleFillCountry(){fillWholeCountry=!fillWholeCountry;if(fillWholeCountry)capMode=false;syncMapBtns();}
-function toggleCapMode(){capMode=!capMode;if(capMode)fillWholeCountry=false;syncMapBtns();}
+function toggleFillCountry(){fillWholeCountry=!fillWholeCountry;if(fillWholeCountry){capMode=false;realPupMode=false;}syncMapBtns();}
+function toggleCapMode(){capMode=!capMode;if(capMode){fillWholeCountry=false;realPupMode=false;}syncMapBtns();}
+function toggleRealPupMode(){realPupMode=!realPupMode;if(realPupMode){fillWholeCountry=false;capMode=false;}syncMapBtns();}
 function syncMapBtns(){
-  const fb=document.getElementById('fillCountryBtn'),cb=document.getElementById('capModeBtn');
+  const fb=document.getElementById('fillCountryBtn'),cb=document.getElementById('capModeBtn'),rb=document.getElementById('realPupBtn');
   fb.innerText=fillWholeCountry?'🌍 Вся страна: ВКЛ':'🌍 Вся страна: ВЫКЛ';fb.className=fillWholeCountry?'btn btn-primary':'btn btn-gold';
   cb.innerText=capMode?'⭐ Столица: ВКЛ':'⭐ Столица: ВЫКЛ';cb.className=capMode?'btn btn-primary':'btn btn-gold';
+  rb.innerText=realPupMode?'👑 Марионетка (страна): ВКЛ':'👑 Марионетка (страна): ВЫКЛ';rb.className=realPupMode?'btn btn-primary':'btn btn-gold';
 }
 function onMapCountryChange(){
   const cid=document.getElementById('mapSel').value,ps=document.getElementById('puppetSel');
-  ps.innerHTML='<option value="">👑 Независимая (не марионетка)</option>'+countries.filter(c=>c.id!==cid).map(c=>'<option value="'+c.id+'">👑 Марионетка: '+esc(c.name)+'</option>').join('');
+  ps.innerHTML='<option value="">👑 Независимая (не марионетка)</option>'+countries.filter(c=>c.id!==cid).map(c=>'<option value="'+c.id+'">👑 Сюзерен: '+esc(c.name)+'</option>').join('');
   ps.value=(cid&&puppets[cid])?puppets[cid]:'';
 }
 function onPuppetChange(){
@@ -157,16 +159,16 @@ function togglePaintMode(){
   paintMode=!paintMode;
   document.getElementById('paintModeBtn').innerText=paintMode?'🖌 Захват регионов (ВКЛ)':'👁 Режим просмотра';
   document.getElementById('paintModeBtn').className=paintMode?'btn btn-primary':'btn btn-gray';
-  ['mapSel','puppetSel','fillCountryBtn','capModeBtn','autoClaimBtn'].forEach(id=>{document.getElementById(id).style.display=paintMode?'inline-block':'none';});
+  ['mapSel','puppetSel','fillCountryBtn','capModeBtn','realPupBtn','autoClaimBtn'].forEach(id=>{document.getElementById(id).style.display=paintMode?'inline-block':'none';});
   if(paintMode)onMapCountryChange();
-  document.getElementById('mapStatus').innerText=paintMode?'Выбери державу, столицу или марионетку!':'Регионов мира: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
+  document.getElementById('mapStatus').innerText=paintMode?'Выбери державу и кликай по карте!':'Регионов мира: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
   document.getElementById('mapCard').style.display='none';
 }
 function autoClaimFromText(){
   const cid=document.getElementById('mapSel').value;
   if(!cid)return alert('Сначала выбери державу в списке!');
   const c=countries.find(x=>x.id===cid);if(!c)return;
-  const RU_EN={'россия':'russia','рф':'russia','москва':'moscow','питер':'petersburg','петербург':'petersburg','калининград':'kaliningrad','крым':'crimea','сибирь':'siberia','беларусь':'belarus','белоруссия':'belarus','минск':'minsk','украина':'ukraine','киев':'kyiv','босния':'bosnia','сараево':'sarajevo','сербия':'serbia','белград':'belgrade','хорватия':'croatia','загреб':'zagreb','черногория':'montenegro','албания':'albania','македония':'macedonia','словения':'slovenia','польша':'poland','варшава':'warsaw','германия':'germany','берлин':'berlin','франция':'france','париж':'paris','италия':'italy','рим':'rome','испания':'spain','мадрид':'madrid','британия':'united kingdom','англия':'england','лондон':'london','швеция':'sweden','норвегия':'norway','финляндия':'finland','литва':'lithuania','латвия':'latvia','эстония':'estonia','казахстан':'kazakhstan','турция':'turkey','стамбул':'istanbul','анкара':'ankara','китай':'china','пекин':'beijing','япония':'japan','токио':'tokyo','корея':'korea','индия':'india','иран':'iran','ирак':'iraq','сирия':'syria','египет':'egypt','сша':'united states','америка':'united states','канада':'canada','бразилия':'brazil','аргентина':'argentina','мексика':'mexico','австралия':'australia'};
+  const RU_EN={'россия':'russia','рф':'russia','москва':'moscow','питер':'petersburg','петербург':'petersburg','калининград':'kaliningrad','крым':'crimea','сибирь':'siberia','беларусь':'belarus','белоруссия':'belarus','минск':'minsk','украина':'ukraine','киев':'kyiv','босния':'bosnia','сараево':'sarajevo','сербия':'serbia','белград':'belgrade','хорватия':'croatia','загреб':'zagreb','черногория':'montenegro','албания':'albania','македония':'macedonia','словения':'slovenia','польша':'poland','варшава':'warsaw','германия':'germany','берлин':'berlin','франция':'france','париж':'paris','италия':'italy','рим':'rome','испания':'spain','мадрид':'madrid','британия':'united kingdom','англия':'england','лондон':'london','швеция':'sweden','норвегия':'norway','финляндия':'finland','литва':'lithuania','латвия':'latvia','эстония':'estonia','казахстан':'kazakhstan','турция':'turkey','стамбул':'istanbul','анкара':'ankara','китай':'china','пекин':'beijing','япония':'japan','токио':'tokyo','корея':'korea','индия':'india','иран':'iran','ирак':'iraq','сирия':'syria','египет':'egypt','сша':'united states','америка':'united states','канада':'canada','бразилия':'brazil','аргентина':'argentina','мексика':'mexico','австралия':'australia','гана':'ghana'};
   let raw=((c.name||'')+' '+(c.capital||'')+' '+(c.desc||'')).toLowerCase();
   Object.entries(RU_EN).forEach(([ru,en])=>{if(raw.includes(ru))raw+=' '+en;});
   const tokens=Array.from(new Set(raw.replace(/[^a-zа-яё0-9\s-]/gi,' ').split(/\s+/).filter(w=>w.length>=4)));
@@ -189,32 +191,45 @@ function autoClaimFromText(){
 }
 function geomToPath(g){let d='',minX=9999,maxX=-9999,minY=9999,maxY=-9999;const ps=g.type==='Polygon'?[g.coordinates]:g.coordinates;ps.forEach(p=>p.forEach(r=>{r.forEach(([lon,lat],i)=>{const x=+(((lon+180)/360)*1000).toFixed(2),y=+(((90-lat)/180)*500).toFixed(2);d+=(i===0?'M':'L')+x+' '+y;if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;});d+='Z';}));return{d,minX,maxX,minY,maxY};}
 async function getJson(url){try{const r=await fetch(url);return r.ok?await r.json():null;}catch(e){return null;}}
-function mergeGeoData(world,adm1){const cov=new Set(),list=[];if(adm1?.features)adm1.features.forEach((f,i)=>{if(!f.geometry)return;const p=f.properties||{},a3=(p.adm0_a3||p.gu_a3||'').toUpperCase();if(a3==='ATA')return;if(a3)cov.add(a3);const b=geomToPath(f.geometry),rid=p.adm1_code||p.iso_3166_2||('adm_'+i);list.push({rid,a3:a3||rid,rname:p.name_ru||p.name||p.gn_name||rid,cname:p.admin||p.geonunit||a3,d:b.d,minX:b.minX,maxX:b.maxX,minY:b.minY,maxY:b.maxY});});if(world?.features){let wd='';world.features.forEach(f=>{if(!f.geometry||f.id==='ATA')return;const b=geomToPath(f.geometry);wd+=b.d;if(!cov.has(f.id))list.push({rid:f.id,a3:f.id,rname:f.properties?.name||f.id,cname:'',d:b.d,minX:b.minX,maxX:b.maxX,minY:b.minY,maxY:b.maxY});});worldOutlineD=wd;}cachedRegions=list;drawSvg();}
+function mergeGeoData(world,adm1){const cov=new Set(),list=[];if(adm1?.features)adm1.features.forEach((f,i)=>{if(!f.geometry)return;const p=f.properties||{},a3=(p.adm0_a3||p.gu_a3||'').toUpperCase();if(a3==='ATA')return;if(a3)cov.add(a3);const b=geomToPath(f.geometry),rid=p.adm1_code||p.iso_3166_2||('adm_'+i);list.push({rid,a3:a3||rid,rname:p.name_ru||p.name||p.gn_name||rid,cname:p.admin||p.geonunit||a3,d:b.d,minX:b.minX,maxX:b.maxX,minY:b.minY,maxY:b.maxY});});if(world?.features){let wd='';world.features.forEach(f=>{if(!f.geometry||f.id==='ATA')return;const b=geomToPath(f.geometry);wd+=b.d;if(!cov.has(f.id))list.push({rid:f.id,a3:f.id,rname:f.properties?.name||f.id,cname:f.properties?.name||f.id,d:b.d,minX:b.minX,maxX:b.maxX,minY:b.minY,maxY:b.maxY});});worldOutlineD=wd;}cachedRegions=list;drawSvg();}
 async function initMap(){const sel=document.getElementById('mapSel'),cur=sel.value;sel.innerHTML='<option value="">-- Выбери державу --</option>'+countries.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');if(cur)sel.value=cur;onMapCountryChange();if(mapLoaded)return drawSvg();mapLoaded=true;document.getElementById('mapStatus').innerText='⏳ Загружаем все 4 500+ регионов мира...';const world=await getJson(CDN_WLD);if(world)mergeGeoData(world,null);let adm1=await getJson(CDN_50M);if(adm1){mergeGeoData(world,adm1);document.getElementById('mapStatus').innerText='Регионов: '+cachedRegions.length+' • Подгружаем мелкие страны...';}const adm10=await getJson(CDN_10M);if(adm10)mergeGeoData(world,adm10);document.getElementById('mapStatus').innerText='Регионов мира: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;}
 function drawSvg(){
   if(!cachedRegions.length)return document.getElementById('mapStatus').innerText='❌ Не удалось загрузить карту';
-  const ob={};
+  const ob={},rpBoxes={};
   cachedRegions.forEach(it=>{
     const cid=regClaims[it.rid],own=cid?countries.find(x=>x.id===cid):null;
-    if(own){
+    const rpOver=realPuppets[it.a3]?countries.find(x=>x.id===realPuppets[it.a3]):null;
+    if(own&&!rpOver){
       if(!ob[cid])ob[cid]={c:own,minX:it.minX,maxX:it.maxX,minY:it.minY,maxY:it.maxY};
       else{const b=ob[cid];if(it.minX<b.minX)b.minX=it.minX;if(it.maxX>b.maxX)b.maxX=it.maxX;if(it.minY<b.minY)b.minY=it.minY;if(it.maxY>b.maxY)b.maxY=it.maxY;}
     }
+    if(rpOver){
+      if(!rpBoxes[it.a3])rpBoxes[it.a3]={over:rpOver,cname:it.cname||it.rname,minX:it.minX,maxX:it.maxX,minY:it.minY,maxY:it.maxY};
+      else{const b=rpBoxes[it.a3];if(it.minX<b.minX)b.minX=it.minX;if(it.maxX>b.maxX)b.maxX=it.maxX;if(it.minY<b.minY)b.minY=it.minY;if(it.maxY>b.maxY)b.maxY=it.maxY;}
+    }
   });
   let defs='<defs><filter id="sh" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.5" flood-color="#020617" flood-opacity="0.85"/></filter>';
-  Object.values(ob).forEach(({c,minX,maxX,minY,maxY})=>{
+  countries.forEach(c=>{
+    const b=ob[c.id];if(!b)return;
     const fs=(c.flag&&(c.flag.startsWith('data:')||c.flag.startsWith('http')))?c.flag:noFlag();
+    const w=Math.max(2,+(b.maxX-b.minX).toFixed(2)),h=Math.max(2,+(b.maxY-b.minY).toFixed(2));
+    defs+='<pattern id="pat_'+c.id+'" patternUnits="userSpaceOnUse" x="'+b.minX+'" y="'+b.minY+'" width="'+w+'" height="'+h+'"><image href="'+fs+'" x="0" y="0" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid slice"/></pattern>';
+  });
+  Object.entries(rpBoxes).forEach(([a3,{over,minX,maxX,minY,maxY}])=>{
+    const fs=(over.flag&&(over.flag.startsWith('data:')||over.flag.startsWith('http')))?over.flag:noFlag();
     const w=Math.max(2,+(maxX-minX).toFixed(2)),h=Math.max(2,+(maxY-minY).toFixed(2));
-    defs+='<pattern id="pat_'+c.id+'" patternUnits="userSpaceOnUse" x="'+minX+'" y="'+minY+'" width="'+w+'" height="'+h+'"><image href="'+fs+'" x="0" y="0" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid slice"/></pattern>';
+    defs+='<pattern id="rpat_'+a3+'" patternUnits="userSpaceOnUse" x="'+minX+'" y="'+minY+'" width="'+w+'" height="'+h+'"><image href="'+fs+'" x="0" y="0" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid slice"/></pattern>';
   });
   defs+='</defs>';
   let paths='<g filter="url(#sh)">';
   cachedRegions.forEach(it=>{
     const cid=regClaims[it.rid],own=cid?countries.find(x=>x.id===cid):null;
-    const isPup=own&&puppets[cid],fl=own?'url(#pat_'+own.id+')':'#2a364b';
+    const rpOver=realPuppets[it.a3]?countries.find(x=>x.id===realPuppets[it.a3]):null;
+    const isPup=(own&&puppets[cid])||rpOver;
+    const fl=rpOver?'url(#rpat_'+it.a3+')':(own?'url(#pat_'+own.id+')':'#2a364b');
     const lbl=it.cname&&it.cname!==it.rname?(it.rname+' • '+it.cname):it.rname;
     const st=isPup?' style="stroke:#fbbf24;stroke-width:0.22;stroke-dasharray:0.8,0.6"':'';
-    paths+='<path class="reg-poly'+(own?' claimed':'')+'"'+st+' data-rid="'+escA(it.rid)+'" data-rname="'+escA(lbl)+'" fill="'+fl+'" d="'+it.d+'"/>';
+    paths+='<path class="reg-poly'+((own||rpOver)?' claimed':'')+'"'+st+' data-rid="'+escA(it.rid)+'" data-rname="'+escA(lbl)+'" fill="'+fl+'" d="'+it.d+'"/>';
   });
   paths+='</g>';
   const brd=worldOutlineD?'<path class="country-border" d="'+worldOutlineD+'"/>':'';
@@ -234,32 +249,48 @@ function drawSvg(){
     const title=over?(c.name+' ('+over.name+')'):c.name;
     lbls+='<text x="'+cx+'" y="'+cy+'" font-size="'+fs+'" font-weight="800" fill="#fff" text-anchor="middle" stroke="#090d16" stroke-width="'+(fs*0.28).toFixed(2)+'" paint-order="stroke" style="pointer-events:none">'+esc(title)+'</text>';
   });
+  Object.values(rpBoxes).forEach(({over,cname,minX,maxX,minY,maxY})=>{
+    const cx=+((minX+maxX)/2).toFixed(1),cy=+((minY+maxY)/2).toFixed(1);
+    const fs=Math.max(1.6,Math.min(3.6,+(Math.max(maxX-minX,maxY-minY)*0.08).toFixed(1)));
+    lbls+='<text x="'+cx+'" y="'+cy+'" font-size="'+fs+'" font-weight="800" fill="#fde68a" text-anchor="middle" stroke="#090d16" stroke-width="'+(fs*0.28).toFixed(2)+'" paint-order="stroke" style="pointer-events:none">'+esc(cname+' ('+over.name+')')+'</text>';
+  });
   const svg=document.getElementById('polSvg');
   svg.innerHTML=defs+paths+brd+lbls+stars;
   svg.setAttribute('viewBox',vb.x+' '+vb.y+' '+vb.w+' '+vb.h);
   const pill=document.getElementById('hoverPill');
   svg.querySelectorAll('.reg-poly').forEach(p=>{
     p.onmouseenter=()=>{
+      const it=cachedRegions.find(x=>x.rid===p.dataset.rid);
+      const rpOver=it&&realPuppets[it.a3]?countries.find(x=>x.id===realPuppets[it.a3]):null;
       const cid=regClaims[p.dataset.rid],own=cid?countries.find(x=>x.id===cid):null;
       const isCap=own&&capitals[cid]===p.dataset.rid;
       const over=own&&puppets[cid]?countries.find(x=>x.id===puppets[cid]):null;
+      if(rpOver){pill.innerHTML='📍 <b>'+esc(p.dataset.rname)+'</b> — <span style="color:#fbbf24;font-weight:800">👑 Марионетка державы '+esc(rpOver.name)+'</span>';return;}
       pill.innerHTML='📍 <b>'+esc(p.dataset.rname)+'</b>'+(own?' — <span style="color:#fcd34d;font-weight:800">'+(isCap?'⭐ ':'👑 ')+esc(own.name)+(over?' (марионетка '+esc(over.name)+')':'')+'</span>':' <span style="color:#94a3b8">(свободно)</span>');
     };
     p.onclick=()=>{if(!wasDragged)onRegClick(p.dataset.rid,p.dataset.rname);};
   });
 }
 function onRegClick(rid,rname){
+  const it=cachedRegions.find(x=>x.rid===rid);
   if(paintMode){
     const cid=document.getElementById('mapSel').value;
     if(!cid)return alert('Выбери державу!');
-    if(capMode){
+    if(realPupMode&&it){
+      const grp=cachedRegions.filter(x=>x.a3===it.a3);
+      if(realPuppets[it.a3]===cid){delete realPuppets[it.a3];grp.forEach(x=>{if(regClaims[x.rid]===cid)delete regClaims[x.rid];});}
+      else{realPuppets[it.a3]=cid;grp.forEach(x=>{regClaims[x.rid]=cid;});}
+    }else if(capMode){
+      if(it)delete realPuppets[it.a3];
       regClaims[rid]=cid;
       if(capitals[cid]===rid)delete capitals[cid];else capitals[cid]=rid;
-    }else if(fillWholeCountry){
-      const it=cachedRegions.find(x=>x.rid===rid),grp=it?cachedRegions.filter(x=>x.a3===it.a3):[];
+    }else if(fillWholeCountry&&it){
+      delete realPuppets[it.a3];
+      const grp=cachedRegions.filter(x=>x.a3===it.a3);
       const allSame=grp.length>0&&grp.every(x=>regClaims[x.rid]===cid);
       grp.forEach(x=>{allSame?delete regClaims[x.rid]:regClaims[x.rid]=cid;});
     }else{
+      if(it)delete realPuppets[it.a3];
       if(regClaims[rid]===cid){delete regClaims[rid];if(capitals[cid]===rid)delete capitals[cid];}
       else regClaims[rid]=cid;
     }
@@ -267,15 +298,21 @@ function onRegClick(rid,rname){
     document.getElementById('mapStatus').innerText='Регионов мира: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
     drawSvg();
   }else{
+    const rpOver=it&&realPuppets[it.a3]?countries.find(x=>x.id===realPuppets[it.a3]):null;
     const cid=regClaims[rid],card=document.getElementById('mapCard');
     card.style.display='block';
+    if(rpOver){
+      const fs=(rpOver.flag&&(rpOver.flag.startsWith('data:')||rpOver.flag.startsWith('http')))?rpOver.flag:noFlag();
+      card.innerHTML='<div style="display:flex;gap:10px;align-items:center;margin-bottom:9px"><img src="'+fs+'" style="width:68px;height:44px;object-fit:cover;border-radius:6px;border:1px solid #fbbf24"><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between"><b style="color:#fde68a;font-size:14px">'+esc(it.cname||rname)+'</b><span style="cursor:pointer;color:#94a3b8" onclick="document.getElementById(\'mapCard\').style.display=\'none\'">✕</span></div><div style="font-size:11.5px;color:#e5e7eb">📍 '+esc(rname)+'</div><div style="font-size:11px;color:#fbbf24">👑 Марионетка: <b>'+esc(rpOver.name)+'</b></div></div></div><button class="btn btn-primary" style="width:100%" onclick="switchTab(\'wiki\');openCountry(\''+rpOver.id+'\')">📖 Открыть сюзерена</button>';
+      return;
+    }
     if(!cid){card.innerHTML='<div style="display:flex;justify-content:space-between"><b style="color:#e2e8f0;font-size:13px">🗺 '+esc(rname)+'</b><span style="cursor:pointer;color:#94a3b8" onclick="this.parentElement.parentElement.style.display=\'none\'">✕</span></div><div style="font-size:11.5px;color:#94a3b8;margin-top:5px">Нейтральный регион</div>';return;}
     const c=countries.find(x=>x.id===cid);if(!c)return;
     const fs=(c.flag&&(c.flag.startsWith('data:')||c.flag.startsWith('http')))?c.flag:noFlag();
     const rc=Object.values(regClaims).filter(x=>x===cid).length;
     const isCap=capitals[cid]===rid;
     const over=puppets[cid]?countries.find(x=>x.id===puppets[cid]):null;
-    const pupList=Object.entries(puppets).filter(([,v])=>v===cid).map(([k])=>countries.find(x=>x.id===k)?.name).filter(Boolean);
+    const pupList=[...Object.entries(puppets).filter(([,v])=>v===cid).map(([k])=>countries.find(x=>x.id===k)?.name),...Object.entries(realPuppets).filter(([,v])=>v===cid).map(([a3])=>cachedRegions.find(x=>x.a3===a3)?.cname)].filter(Boolean);
     card.innerHTML='<div style="display:flex;gap:10px;align-items:center;margin-bottom:9px"><img src="'+fs+'" style="width:68px;height:44px;object-fit:cover;border-radius:6px;border:1px solid #fcd34d"><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between"><b style="color:#fcd34d;font-size:14px">'+esc(c.name)+'</b><span style="cursor:pointer;color:#94a3b8" onclick="document.getElementById(\'mapCard\').style.display=\'none\'">✕</span></div><div style="font-size:11.5px;color:#e5e7eb">'+(isCap?'⭐ <b>Столица</b> • ':'📍 ')+esc(rname)+'</div>'+(over?'<div style="font-size:11px;color:#fbbf24">👑 Марионетка: <b>'+esc(over.name)+'</b></div>':'')+(pupList.length?'<div style="font-size:11px;color:#6ee7b7">🛡 Вассалы: <b>'+esc(pupList.join(', '))+'</b></div>':'')+'<div style="font-size:11px;color:#9ca3af">Регионов: <b style="color:#fcd34d">'+rc+'</b></div></div></div><button class="btn btn-primary" style="width:100%" onclick="switchTab(\'wiki\');openCountry(\''+c.id+'\')">📖 Открыть статью</button>';
   }
 }
