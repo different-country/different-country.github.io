@@ -125,10 +125,11 @@
   </div>
 </div>
 <script>
-const SB_URL = 'https://' + 'kwqolggdddcjnkvxehaz' + '.supabase.co', SB_KEY = 'sb_publishable_P8UMXJPrZHDgzdg1Io3lzw_MS6hksS4', IMGBB = '525186e8ca41d68936e9c0473ba3c23a';
-const CDN_10M = 'https://jsdelivr.net' + 'nvkelso/natural-earth-vector@master/geojson/ne_10m_admin_1_states_provinces.geojson';
-const CDN_50M = 'https://jsdelivr.net' + 'nvkelso/natural-earth-vector@master/geojson/ne_50m_admin_1_states_provinces.geojson';
-const CDN_WLD = 'https://jsdelivr.net' + 'johan/world.geo.json@master/countries.geo.json';
+const SB_URL = ['https:/','kwqolggdddcjnkvxehaz.supabase.co'].join('/'), SB_KEY = 'sb_publishable_P8UMXJPrZHDgzdg1Io3lzw_MS6hksS4', IMGBB = '525186e8ca41d68936e9c0473ba3c23a';
+const CDN_10M = ['https:/','cdn.jsdelivr.net','gh','nvkelso','natural-earth-vector@master','geojson','ne_10m_admin_1_states_provinces.geojson'].join('/');
+const CDN_10M_ALT = ['https:/','githack.com','nvkelso','natural-earth-vector','master','geojson','ne_10m_admin_1_states_provinces.geojson'].join('/');
+const CDN_50M = ['https:/','cdn.jsdelivr.net','gh','nvkelso','natural-earth-vector@master','geojson','ne_50m_admin_1_states_provinces.geojson'].join('/');
+const CDN_WLD = ['https:/','cdn.jsdelivr.net','gh','johan','world.geo.json@master','countries.geo.json'].join('/');
 const PASS = '1234', FOTW_ID = '__flag_of_the_week__', PRES_ID = '__online_presence__', POL_ID = '__admin1_map_v4__';
 const SID = localStorage.getItem('wiki_sid') || ('u_' + Math.random().toString(36).slice(2, 9)); localStorage.setItem('wiki_sid', SID);
 let countries = [], regClaims = JSON.parse(localStorage.getItem('wiki_admin1_claims') || '{}'), manualFotw = localStorage.getItem('wiki_fotw_id') || '', savedNick = localStorage.getItem('wiki_nick') || '';
@@ -181,7 +182,7 @@ async function renderPoliticalMap() {
 
   if (!regCache && !worldCache) {
     document.getElementById('mapStatus').innerText = '⏳ Загружаем все 4 500+ регионов мира с CDN (5-10 сек)...';
-    for (const url of [CDN_10M, CDN_50M]) {
+    for (const url of [CDN_10M, CDN_10M_ALT, CDN_50M]) {
       try {
         const r = await fetch(url);
         if (r.ok) { const j = await r.json(); if (j?.features?.length) { regCache = j; break; } }
@@ -468,7 +469,7 @@ async function uploadImgBB(du) {
     const w = Math.min(900, img.width || 900), h = Math.round((img.height || 560) * (w / (img.width || 900)));
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h);
     const fd = new FormData(); fd.append('key', IMGBB); fd.append('image', cv.toDataURL('image/png').split(',')[1]);
-    const r = await fetch('https://' + 'imgbb.com', { method: 'POST', body: fd });
+    const r = await fetch(['https:/','imgbb.com','1','upload'].join('/'), { method: 'POST', body: fd });
     const j = await r.json(); if (j?.success && j?.data?.url) return j.data.url;
     return cv.toDataURL('image/webp', 0.78);
   } catch (e) { return du; }
