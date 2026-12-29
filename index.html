@@ -9,7 +9,7 @@
   * { box-sizing:border-box; font-family:'Segoe UI',system-ui,sans-serif; }
   body { margin:0; background:var(--bg); color:var(--txt); display:flex; height:100vh; overflow:hidden; }
   ::-webkit-scrollbar { width:6px; } ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.2); border-radius:8px; }
-  .sidebar { width:335px; background:var(--side); border-right:1px solid var(--ln); display:flex; flex-direction:column; padding:11px; gap:7px; flex-shrink:0; }
+  .sidebar { width:330px; background:var(--side); border-right:1px solid var(--ln); display:flex; flex-direction:column; padding:11px; gap:7px; flex-shrink:0; }
   .logo { display:flex; align-items:center; justify-content:space-between; padding-bottom:6px; border-bottom:1px solid var(--ln); }
   .logo-title { font-size:16.5px; font-weight:800; color:var(--g1); }
   .online-pill { font-size:11px; font-weight:800; color:#6ee7b7; background:rgba(16,185,129,.18); padding:2px 7px; border-radius:20px; border:1px solid rgba(52,211,153,.4); }
@@ -27,7 +27,7 @@
   .search-row { display:flex; gap:5px; }
   .search-box { flex:1; padding:7px 10px; border-radius:8px; border:1px solid var(--ln); background:var(--inp); color:var(--txt); font-size:13px; outline:none; }
   .dice-btn { padding:0 10px; border-radius:8px; border:1px solid var(--ln); background:var(--card); color:var(--g1); font-size:15px; cursor:pointer; }
-  .btn { padding:8px 11px; border-radius:8px; border:none; font-weight:700; cursor:pointer; font-size:12.5px; text-align:center; }
+  .btn { padding:7px 11px; border-radius:8px; border:none; font-weight:700; cursor:pointer; font-size:12.5px; text-align:center; }
   .btn:hover { filter:brightness(1.08); } .btn:disabled { opacity:.6; cursor:not-allowed; }
   .btn-primary { background:linear-gradient(135deg,#f59e0b,#d97706); color:#18181b; font-weight:800; }
   .btn-green { background:#059669; color:#fff; } .btn-gold { background:rgba(252,211,77,.14); color:var(--g1); border:1px solid var(--gl); }
@@ -44,7 +44,7 @@
   .bottom-row { display:flex; gap:5px; } .bottom-row button { flex:1; font-size:11.5px; padding:6px; }
   .storage-bar { font-size:11px; color:var(--mut); text-align:center; }
   .main-wrap { flex:1; display:flex; flex-direction:column; overflow:hidden; }
-  .top-tabs { display:flex; align-items:center; gap:8px; padding:9px 22px; background:var(--inp); border-bottom:1px solid var(--ln); flex-shrink:0; }
+  .top-tabs { display:flex; align-items:center; gap:8px; padding:9px 20px; background:var(--inp); border-bottom:1px solid var(--ln); flex-shrink:0; }
   .tab-btn { padding:7px 15px; border-radius:8px; border:1px solid var(--ln); background:var(--card); color:var(--txt); font-weight:700; font-size:13px; cursor:pointer; }
   .tab-btn.active { background:linear-gradient(135deg,#f59e0b,#d97706); color:#18181b; border-color:#f59e0b; font-weight:800; }
   .content { flex:1; overflow-y:auto; padding:16px 26px; }
@@ -72,24 +72,21 @@
   .field textarea { min-height:135px; resize:vertical; line-height:1.5; }
   .flag-upload-row { display:flex; align-items:center; gap:13px; background:var(--inp); padding:10px; border-radius:10px; border:1px dashed var(--gl); flex-wrap:wrap; }
   .flag-preview { width:105px; height:68px; object-fit:cover; border-radius:5px; border:1px solid var(--gl); }
-
-  /* Встроенная интерактивная карта мира */
-  #mapView { display:none; flex:1; flex-direction:column; overflow:hidden; background:#141820; }
-  .map-bar { display:flex; align-items:center; gap:8px; padding:9px 18px; background:var(--card); border-bottom:1px solid var(--ln); flex-wrap:wrap; }
-  .map-select { padding:7px 10px; border-radius:8px; border:1px solid var(--gl); background:var(--inp); color:var(--txt); font-size:13px; max-width:260px; outline:none; }
-  .map-stage { flex:1; position:relative; overflow:auto; display:flex; align-items:center; justify-content:center; padding:10px; }
-  .map-board { position:relative; width:100%; max-width:1120px; aspect-ratio:2/1; background:#18202c; border:1px solid var(--gl); border-radius:12px; overflow:hidden; cursor:crosshair; box-shadow:0 12px 35px rgba(0,0,0,.45); }
-  .map-board svg { width:100%; height:100%; display:block; }
-  .map-pin { position:absolute; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; cursor:pointer; z-index:5; transition:.15s; }
-  .map-pin:hover { transform:translate(-50%,-50%) scale(1.15); z-index:20; }
-  .map-pin img { width:34px; height:22px; object-fit:cover; border-radius:3px; border:1.5px solid #fcd34d; box-shadow:0 3px 8px rgba(0,0,0,.8); background:#1d2028; }
-  .map-pin span { font-size:10px; font-weight:800; background:rgba(20,24,32,.88); color:#fefce8; padding:1px 5px; border-radius:4px; margin-top:2px; white-space:nowrap; border:1px solid rgba(252,211,77,.4); }
-  .map-popup { position:absolute; bottom:14px; left:14px; z-index:30; background:rgba(30,34,43,.96); border:1px solid var(--gl); border-radius:11px; padding:11px 14px; width:260px; box-shadow:0 8px 25px rgba(0,0,0,.6); display:none; }
-
+  #mapView { display:none; flex:1; flex-direction:column; overflow:hidden; background:#0f172a; }
+  .map-bar { display:flex; align-items:center; gap:8px; padding:8px 16px; background:var(--card); border-bottom:1px solid var(--ln); flex-wrap:wrap; z-index:10; }
+  .map-select { padding:6px 10px; border-radius:8px; border:1px solid var(--gl); background:var(--inp); color:var(--txt); font-size:13px; max-width:240px; outline:none; }
+  .map-color { width:34px; height:30px; border:1px solid var(--gl); border-radius:6px; background:var(--inp); cursor:pointer; padding:1px; }
+  .map-stage { flex:1; position:relative; overflow:hidden; cursor:grab; user-select:none; }
+  .map-stage:active { cursor:grabbing; }
+  #polSvg { width:100%; height:100%; display:block; }
+  .land { stroke:#64748b; stroke-width:0.45; transition:fill .15s; cursor:pointer; }
+  .land:hover { filter:brightness(1.25); stroke:#fcd34d; stroke-width:0.8; }
+  .map-zoom { position:absolute; bottom:16px; right:16px; display:flex; flex-direction:column; gap:5px; z-index:20; }
+  .map-card { position:absolute; bottom:16px; left:16px; z-index:30; background:rgba(30,34,43,.96); border:1px solid var(--gl); border-radius:12px; padding:12px 14px; width:280px; box-shadow:0 10px 30px rgba(0,0,0,.6); display:none; }
   @media (max-width:850px) {
     body { flex-direction:column; height:auto; min-height:100vh; overflow-y:auto; }
-    .sidebar { width:100%; border-right:none; border-bottom:1px solid var(--ln); max-height:50vh; }
-    .content { padding:12px; overflow-y:visible; } #mapView { min-height:65vh; }
+    .sidebar { width:100%; border-right:none; border-bottom:1px solid var(--ln); max-height:48vh; }
+    .content { padding:12px; overflow-y:visible; } #mapView { height:72vh; }
     .wiki-body { flex-direction:column-reverse; gap:14px; } .infobox, .form-grid { width:100%; grid-template-columns:1fr; }
   }
 </style>
@@ -107,52 +104,37 @@
   </div>
 </div>
 <div class="main-wrap">
-  <div class="top-tabs"><button class="tab-btn active" id="tabWikiBtn" onclick="switchTab('wiki')">📖 Энциклопедия</button><button class="tab-btn" id="tabMapBtn" onclick="switchTab('map')">🗺 Карта мира</button></div>
+  <div class="top-tabs"><button class="tab-btn active" id="tabWikiBtn" onclick="switchTab('wiki')">📖 Энциклопедия</button><button class="tab-btn" id="tabMapBtn" onclick="switchTab('map')">🗺 Политическая карта</button></div>
   <div class="content" id="wikiView"><div id="newsContainer"></div><div id="mainContent"><div style="text-align:center;padding:50px;color:var(--mut)"><h2>Загружаем...</h2></div></div></div>
   <div id="mapView">
     <div class="map-bar">
-      <select class="map-select" id="mapCountrySel"></select>
-      <span style="font-size:12px;color:#fcd34d;font-weight:700" id="mapHint">👆 Выбери страну и кликни в любое место карты, чтобы поставить её флаг</span>
+      <button class="btn btn-gray" id="paintModeBtn" onclick="togglePaintMode()">👁 Режим просмотра</button>
+      <select class="map-select" id="mapSel" style="display:none" onchange="onSelMapCountry()"></select>
+      <input type="color" class="map-color" id="mapCol" value="#f59e0b" style="display:none" title="Цвет границ страны">
+      <span id="mapStatus" style="font-size:12px;color:#9ca3af">Кликни по закрашенной территории, чтобы открыть державу</span>
     </div>
-    <div class="map-stage">
-      <div class="map-board" id="mapBoard" onclick="placeFlagOnMap(event)">
-        <svg viewBox="0 0 1000 500" preserveAspectRatio="none">
-          <rect width="1000" height="500" fill="#161f2c"/>
-          <g stroke="rgba(255,255,255,0.05)" stroke-width="1"><line x1="0" y1="250" x2="1000" y2="250"/><line x1="500" y1="0" x2="500" y2="500"/></g>
-          <g fill="#2d3748" stroke="#64748b" stroke-width="1.2">
-            <!-- Сев. Америка и Гренландия -->
-            <path d="M55,75 L165,55 L265,70 L285,120 L255,175 L210,205 L185,245 L155,235 L130,190 L95,140 Z"/>
-            <path d="M295,35 L385,28 L395,78 L335,102 L295,75 Z"/>
-            <!-- Юж. Америка -->
-            <path d="M225,260 L290,265 L345,315 L325,385 L280,455 L255,455 L240,375 L215,310 Z"/>
-            <!-- Европа -->
-            <path d="M445,145 L475,90 L525,75 L565,95 L560,155 L525,175 L485,175 L455,165 Z"/>
-            <path d="M442,115 L455,112 L458,132 L440,134 Z"/>
-            <!-- Азия -->
-            <path d="M565,80 L765,65 L895,95 L875,165 L825,215 L775,245 L715,245 L675,265 L635,230 L575,215 L555,170 Z"/>
-            <!-- Африка -->
-            <path d="M455,190 L535,188 L585,235 L580,310 L540,395 L505,400 L485,325 L445,270 L440,220 Z"/>
-            <path d="M595,335 L610,335 L606,372 L592,370 Z"/>
-            <!-- Австралия и Япония -->
-            <path d="M775,325 L865,320 L885,375 L845,415 L780,395 L765,355 Z"/>
-            <path d="M865,155 L880,150 L878,185 L862,188 Z"/>
-          </g>
-        </svg>
-        <div id="mapPinsLayer"></div>
-        <div class="map-popup" id="mapPopup"></div>
+    <div class="map-stage" id="mapStage">
+      <svg id="polSvg" viewBox="0 0 1000 500"></svg>
+      <div class="map-zoom">
+        <button class="btn btn-gray" onclick="zoomMap(1.35)">➕</button>
+        <button class="btn btn-gray" onclick="zoomMap(0.74)">➖</button>
+        <button class="btn btn-gray" onclick="resetZoom()">🎯</button>
       </div>
+      <div class="map-card" id="mapCard"></div>
     </div>
   </div>
 </div>
 <script>
 const SB_URL = 'https://' + 'kwqolggdddcjnkvxehaz' + '.supabase.co', SB_KEY = 'sb_publishable_P8UMXJPrZHDgzdg1Io3lzw_MS6hksS4', IMGBB = '525186e8ca41d68936e9c0473ba3c23a';
-const PASS = '1234', FOTW_ID = '__flag_of_the_week__', PRES_ID = '__online_presence__', MAP_ID = '__world_map_pins__';
+const PASS = '1234', FOTW_ID = '__flag_of_the_week__', PRES_ID = '__online_presence__', POL_ID = '__political_map_v2__';
 const SID = localStorage.getItem('wiki_sid') || ('u_' + Math.random().toString(36).slice(2, 9)); localStorage.setItem('wiki_sid', SID);
-let countries = [], mapPins = JSON.parse(localStorage.getItem('wiki_map_pins') || '[]'), manualFotw = localStorage.getItem('wiki_fotw_id') || '', savedNick = localStorage.getItem('wiki_nick') || '';
+let countries = [], polClaims = JSON.parse(localStorage.getItem('wiki_pol_claims') || '{}'), manualFotw = localStorage.getItem('wiki_fotw_id') || '', savedNick = localStorage.getItem('wiki_nick') || '';
 let liked = new Set(JSON.parse(localStorage.getItem('wiki_likes') || '[]')), activeId = null, isEd = false, edId = null, curFlag = '', upImg = false, upQ = [], runQ = false, bgDl = false;
+let geoCache = null, paintMode = false, vb = { x: 0, y: 0, w: 1000, h: 500 }, drag = null;
 const hdr = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
 const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'), escA = s => String(s || '').replace(/"/g,'&quot;');
 const NEWS = [(a,b)=>'⚡ <b>Срочно:</b> '+a+' стягивает войска к границам '+b+'!', (a,b)=>'🤝 <b>Союз:</b> '+a+' и '+b+' подписали пакт.', (a,b)=>'🔥 <b>Ультиматум:</b> '+a+' выдвинула требования к '+b+'!'];
+const PAL = ['#f59e0b','#10b981','#38bdf8','#f43f5e','#a855f7','#ec4899','#14b8a6','#eab308','#6366f1','#ef4444'];
 
 function noFlag() {
   const c = document.createElement('canvas'); c.width = 160; c.height = 100;
@@ -162,48 +144,130 @@ function noFlag() {
 function switchTab(t) {
   const m = t === 'map'; document.getElementById('wikiView').style.display = m ? 'none' : 'block'; document.getElementById('mapView').style.display = m ? 'flex' : 'none';
   document.getElementById('tabWikiBtn').classList.toggle('active', !m); document.getElementById('tabMapBtn').classList.toggle('active', m);
-  if (m) renderMapPins();
+  if (m) renderPoliticalMap();
 }
-function renderMapPins() {
-  const sel = document.getElementById('mapCountrySel'), cur = sel.value;
-  sel.innerHTML = '<option value="">-- Выбери страну для карты --</option>' + countries.map(c => '<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
+function togglePaintMode() {
+  if (!paintMode && prompt('Пароль админа (1234) для покраски карты:') !== PASS) return alert('Неверный пароль!');
+  paintMode = !paintMode;
+  document.getElementById('paintModeBtn').innerText = paintMode ? '🖌 Режим покраски (ВКЛ)' : '👁 Режим просмотра';
+  document.getElementById('paintModeBtn').className = paintMode ? 'btn btn-primary' : 'btn btn-gray';
+  document.getElementById('mapSel').style.display = paintMode ? 'inline-block' : 'none';
+  document.getElementById('mapCol').style.display = paintMode ? 'inline-block' : 'none';
+  document.getElementById('mapStatus').innerText = paintMode ? 'Выбери державу и кликай по странам мира на карте, чтобы захватить/убрать территорию' : 'Кликни по закрашенной территории, чтобы открыть державу';
+  document.getElementById('mapCard').style.display = 'none';
+}
+function onSelMapCountry() {
+  const cid = document.getElementById('mapSel').value;
+  if (polClaims[cid]?.color) document.getElementById('mapCol').value = polClaims[cid].color;
+  else { const idx = countries.findIndex(x => x.id === cid); if (idx >= 0) document.getElementById('mapCol').value = PAL[idx % PAL.length]; }
+}
+function projX(lon) { return ((lon + 180) / 360) * 1000; }
+function projY(lat) { return ((90 - lat) / 180) * 500; }
+
+async function renderPoliticalMap() {
+  const sel = document.getElementById('mapSel'), cur = sel.value;
+  sel.innerHTML = '<option value="">-- Выбери свою державу --</option>' + countries.map(c => '<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
   if (cur) sel.value = cur;
-  const layer = document.getElementById('mapPinsLayer'); layer.innerHTML = '';
-  mapPins.forEach((p, idx) => {
-    const c = countries.find(x => x.id === p.cid); if (!c) return;
-    const fs = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? c.flag : noFlag();
-    const el = document.createElement('div'); el.className = 'map-pin'; el.style.left = p.x + '%'; el.style.top = p.y + '%';
-    el.innerHTML = '<img src="'+fs+'"><span>'+esc(c.name)+'</span>';
-    el.onclick = e => { e.stopPropagation(); showPinPopup(idx, c); };
-    layer.append(el);
+
+  if (!geoCache) {
+    document.getElementById('mapStatus').innerText = 'Загружаем контуры стран мира...';
+    for (const url of ['world.json?v=' + Date.now(), 'countries.geo.json?v=' + Date.now(), 'https://jsdelivr.net']) {
+      try { const r = await fetch(url); if (r.ok) { geoCache = await r.json(); break; } } catch(e){}
+    }
+    if (!geoCache) { document.getElementById('mapStatus').innerText = '❌ Положи файл world.json в репозиторий на GitHub'; return; }
+    document.getElementById('mapStatus').innerText = paintMode ? 'Кликай по странам на карте для покраски' : 'Кликни по закрашенной территории, чтобы открыть державу';
+  }
+
+  const isoToOwner = {};
+  Object.entries(polClaims).forEach(([cid, obj]) => {
+    const c = countries.find(x => x.id === cid);
+    if (c && Array.isArray(obj.isos)) obj.isos.forEach(iso => { isoToOwner[iso] = { c, color: obj.color || '#f59e0b' }; });
   });
+
+  const svg = document.getElementById('polSvg');
+  let pathsHtml = '<rect x="-500" y="-250" width="2000" height="1000" fill="#0f172a"/>';
+  const ownerCenters = {};
+
+  geoCache.features.forEach(f => {
+    const iso = f.id, rName = f.properties?.name || iso, own = isoToOwner[iso];
+    const fill = own ? own.color : '#263042';
+    let d = '', minX = 9999, maxX = -9999, minY = 9999, maxY = -9999;
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    polys.forEach(poly => {
+      poly.forEach(ring => {
+        ring.forEach(([lon, lat], i) => {
+          const x = +projX(lon).toFixed(1), y = +projY(lat).toFixed(1);
+          d += (i === 0 ? 'M' : 'L') + x + ' ' + y;
+          if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+        });
+        d += 'Z';
+      });
+    });
+    const area = (maxX - minX) * (maxY - minY);
+    if (own) {
+      const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+      if (!ownerCenters[own.c.id] || area > ownerCenters[own.c.id].area) ownerCenters[own.c.id] = { cx, cy, area, c: own.c };
+    }
+    pathsHtml += '<path class="land" data-iso="'+iso+'" data-rname="'+escA(rName)+'" fill="'+fill+'" fill-opacity="'+(own?'0.82':'1')+'" d="'+d+'"/>';
+  });
+
+  let flagsHtml = '';
+  Object.values(ownerCenters).forEach(({ cx, cy, c }) => {
+    const fs = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? c.flag : noFlag();
+    flagsHtml += '<g style="pointer-events:none"><rect x="'+(cx-11)+'" y="'+(cy-7)+'" width="22" height="14" rx="1.5" fill="#1e222b" stroke="#fcd34d" stroke-width="0.8"/><image href="'+fs+'" x="'+(cx-10.5)+'" y="'+(cy-6.5)+'" width="21" height="13" preserveAspectRatio="xMidYMid slice"/><text x="'+cx+'" y="'+(cy+13)+'" font-size="6.5" font-weight="800" fill="#fefce8" text-anchor="middle" stroke="#0f172a" stroke-width="1.6" paint-order="stroke">'+esc(c.name)+'</text></g>';
+  });
+
+  svg.innerHTML = pathsHtml + flagsHtml;
+  svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  svg.querySelectorAll('.land').forEach(p => { p.onclick = () => onLandClick(p.dataset.iso, p.dataset.rname); });
 }
-function placeFlagOnMap(e) {
-  if (e.target.closest('.map-popup') || e.target.closest('.map-pin')) return;
-  document.getElementById('mapPopup').style.display = 'none';
-  const cid = document.getElementById('mapCountrySel').value;
-  if (!cid) return alert('Сначала выбери страну в выпадающем списке сверху!');
-  const rect = document.getElementById('mapBoard').getBoundingClientRect();
-  const x = +(((e.clientX - rect.left) / rect.width) * 100).toFixed(1);
-  const y = +(((e.clientY - rect.top) / rect.height) * 100).toFixed(1);
-  mapPins = mapPins.filter(p => p.cid !== cid);
-  mapPins.push({ cid, x, y });
-  saveMapPins(); renderMapPins();
+
+function onLandClick(iso, rName) {
+  if (paintMode) {
+    const cid = document.getElementById('mapSel').value;
+    if (!cid) return alert('Выбери державу в списке сверху!');
+    const col = document.getElementById('mapCol').value;
+    if (!polClaims[cid]) polClaims[cid] = { color: col, isos: [] };
+    polClaims[cid].color = col;
+    const has = polClaims[cid].isos.includes(iso);
+    Object.values(polClaims).forEach(o => { o.isos = (o.isos || []).filter(x => x !== iso); });
+    if (!has) polClaims[cid].isos.push(iso);
+    savePolClaims(); renderPoliticalMap();
+  } else {
+    const entry = Object.entries(polClaims).find(([_, o]) => (o.isos || []).includes(iso));
+    const card = document.getElementById('mapCard');
+    if (!entry) { card.style.display = 'none'; return; }
+    const c = countries.find(x => x.id === entry[0]); if (!c) return;
+    const fs = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? c.flag : noFlag();
+    card.style.display = 'block';
+    card.innerHTML = '<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><img src="'+fs+'" style="width:64px;height:42px;object-fit:cover;border-radius:5px;border:1px solid #fcd34d"><div><b style="color:#fcd34d;font-size:14px">'+esc(c.name)+'</b><div style="font-size:11.5px;color:#d1d5db">Регион: '+esc(rName)+'</div><div style="font-size:11px;color:#9ca3af">Территорий: '+entry[1].isos.length+'</div></div></div>' +
+      '<button class="btn btn-primary" style="width:100%" onclick="switchTab(\'wiki\');openCountry(\''+c.id+'\')">📖 Открыть статью державы</button>';
+  }
 }
-function showPinPopup(idx, c) {
-  const pop = document.getElementById('mapPopup'), fs = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? c.flag : noFlag();
-  pop.style.display = 'block';
-  pop.innerHTML = '<div style="display:flex;gap:9px;align-items:center;margin-bottom:8px"><img src="'+fs+'" style="width:54px;height:35px;object-fit:cover;border-radius:4px;border:1px solid #fcd34d"><div><b style="color:#fcd34d;font-size:13.5px">'+esc(c.name)+'</b><div style="font-size:11px;color:#9ca3af">'+(c.capital?esc(c.capital):'На карте мира')+'</div></div></div>' +
-    '<div style="display:flex;gap:6px"><button class="btn btn-primary" style="flex:1;padding:5px" onclick="switchTab(\'wiki\');openCountry(\''+c.id+'\')">📖 Статья</button><button class="btn btn-red" style="padding:5px 9px" onclick="removeMapPin('+idx+')">🗑 Убрать</button></div>';
+
+function zoomMap(f) {
+  const nw = Math.max(120, Math.min(1000, vb.w / f)), nh = nw / 2;
+  vb.x += (vb.w - nw) / 2; vb.y += (vb.h - nh) / 2; vb.w = nw; vb.h = nh;
+  document.getElementById('polSvg').setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
 }
-function removeMapPin(idx) {
-  if (prompt('Пароль админа (1234):') !== PASS) return alert('Неверный пароль!');
-  mapPins.splice(idx, 1); document.getElementById('mapPopup').style.display = 'none'; saveMapPins(); renderMapPins();
+function resetZoom() { vb = { x: 0, y: 0, w: 1000, h: 500 }; document.getElementById('polSvg').setAttribute('viewBox', '0 0 1000 500'); }
+const stg = document.getElementById('mapStage');
+stg.onwheel = e => { e.preventDefault(); zoomMap(e.deltaY < 0 ? 1.25 : 0.8); };
+stg.onmousedown = e => { if (e.button === 0) drag = { x: e.clientX, y: e.clientY, vx: vb.x, vy: vb.y }; };
+window.onmousemove = e => {
+  if (!drag) return;
+  const r = stg.getBoundingClientRect();
+  vb.x = drag.vx - ((e.clientX - drag.x) / r.width) * vb.w;
+  vb.y = drag.vy - ((e.clientY - drag.y) / r.height) * vb.h;
+  document.getElementById('polSvg').setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+};
+window.onmouseup = () => { drag = null; };
+
+function savePolClaims() {
+  localStorage.setItem('wiki_pol_claims', JSON.stringify(polClaims));
+  enqUp([{ id: POL_ID, name: '__POLMAP__', desc: JSON.stringify(polClaims), created_at: 0 }]);
 }
-function saveMapPins() {
-  localStorage.setItem('wiki_map_pins', JSON.stringify(mapPins));
-  enqUp([{ id: MAP_ID, name: '__MAP__', desc: JSON.stringify(mapPins), created_at: 0 }]);
-}
+
 async function pingOnline() {
   try {
     const r = await fetch(SB_URL + '/rest/v1/countries?id=eq.' + PRES_ID + '&select=id,desc', { headers: hdr });
@@ -219,14 +283,14 @@ async function loadDB() {
   const db = await openDB(); if (!db) return;
   return new Promise(res => {
     const q = db.transaction('store', 'readonly').objectStore('store').get('countries_list');
-    q.onsuccess = () => { if (Array.isArray(q.result) && q.result.length) { countries = q.result.filter(x => x && x.id !== FOTW_ID && x.id !== PRES_ID && x.id !== MAP_ID); activeId = countries[0].id; renderAll(); openCountry(activeId); } res(); };
+    q.onsuccess = () => { if (Array.isArray(q.result) && q.result.length) { countries = q.result.filter(x => x && !x.id.startsWith('__')); activeId = countries[0].id; renderAll(); openCountry(activeId); } res(); };
     q.onerror = () => res();
   });
 }
 async function loadSeed() {
   try {
     const r = await fetch('seed.json?v=' + Date.now()); if (!r.ok) return;
-    const d = await r.json(), list = (Array.isArray(d) ? d : (d.countries || [])).filter(x => x && x.id !== FOTW_ID && x.id !== PRES_ID && x.id !== MAP_ID);
+    const d = await r.json(), list = (Array.isArray(d) ? d : (d.countries || [])).filter(x => x && !x.id.startsWith('__'));
     if (!list.length) return;
     const map = new Map(); list.forEach(c => map.set(c.id, c));
     countries.forEach(c => { const o = map.get(c.id); map.set(c.id, o ? { ...o, ...c, flag: c.flag || o.flag } : c); });
@@ -241,18 +305,18 @@ async function syncAll(man = false) {
   try {
     const cols = 'id,name,motto,capital,gov,pop,currency,lang,founded,desc,author,likes,created_at';
     const r = await fetch(SB_URL + '/rest/v1/countries?select=' + cols + '&order=id.asc', { headers: hdr }); if (!r.ok) throw 0;
-    const rows = await r.json(), cfg = rows.find(x => x.id === FOTW_ID), mp = rows.find(x => x.id === MAP_ID);
+    const rows = await r.json(), cfg = rows.find(x => x.id === FOTW_ID), pm = rows.find(x => x.id === POL_ID);
     if (cfg) { manualFotw = cfg.motto || ''; localStorage.setItem('wiki_fotw_id', manualFotw); }
-    if (mp?.desc) { try { mapPins = JSON.parse(mp.desc); localStorage.setItem('wiki_map_pins', mp.desc); } catch(e){} }
+    if (pm?.desc) { try { polClaims = JSON.parse(pm.desc); localStorage.setItem('wiki_pol_claims', pm.desc); } catch(e){} }
     const map = new Map(); countries.forEach(c => map.set(c.id, c));
-    rows.filter(x => x.id !== FOTW_ID && x.id !== PRES_ID && x.id !== MAP_ID).forEach(it => {
+    rows.filter(x => !x.id.startsWith('__')).forEach(it => {
       const ex = map.get(it.id); if (ex) { Object.assign(ex, it); if (!ex.flag) ex._nf = true; } else map.set(it.id, { ...it, _nf: true });
     });
     countries = Array.from(map.values()).sort((a, b) => Number(a.id) - Number(b.id));
     await saveDB(countries); b.innerText = '⚡ CDN'; b.style.color = '#38bdf8';
     if (!activeId && countries.length) activeId = countries[0].id;
     renderAll(); if (!isEd && activeId) renderArticle(activeId);
-    if (document.getElementById('mapView').style.display === 'flex') renderMapPins();
+    if (document.getElementById('mapView').style.display === 'flex') renderPoliticalMap();
     if (countries.some(c => c._nf)) fetchFlags();
   } catch (e) { b.innerText = '⚡ Кэш'; b.style.color = '#fcd34d'; }
 }
@@ -395,7 +459,7 @@ function importWiki(e) {
   rd.onload = async ev => {
     try {
       const p = JSON.parse(ev.target.result), arr = Array.isArray(p) ? p : (p.countries || []);
-      const rows = arr.filter(x => x?.name && x.id !== FOTW_ID && x.id !== PRES_ID && x.id !== MAP_ID).map((x,i) => ({ id: String(x.id||Date.now()+i), name: String(x.name), author: x.author||'', motto: x.motto||'', capital: x.capital||'', gov: x.gov||'', pop: x.pop||'', currency: x.currency||'', lang: x.lang||'', founded: x.founded||'', desc: x.desc||'', flag: x.flag||'', likes: Number(x.likes)||0, created_at: Number(x.created_at)||Date.now() }));
+      const rows = arr.filter(x => x?.name && !x.id.startsWith('__')).map((x,i) => ({ id: String(x.id||Date.now()+i), name: String(x.name), author: x.author||'', motto: x.motto||'', capital: x.capital||'', gov: x.gov||'', pop: x.pop||'', currency: x.currency||'', lang: x.lang||'', founded: x.founded||'', desc: x.desc||'', flag: x.flag||'', likes: Number(x.likes)||0, created_at: Number(x.created_at)||Date.now() }));
       rows.forEach(r => { const i = countries.findIndex(x => x.id === r.id); i >= 0 ? countries[i] = r : countries.push(r); });
       await saveDB(countries); if (!activeId && countries.length) activeId = countries[0].id; renderAll(); if (activeId) renderArticle(activeId);
       if (confirm('Загружено ' + rows.length + ' стран! Отправить в базу?')) enqUp(rows);
