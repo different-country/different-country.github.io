@@ -74,13 +74,13 @@
   .flag-preview { width:105px; height:68px; object-fit:cover; border-radius:5px; border:1px solid var(--gl); }
   #mapView { display:none; flex:1; flex-direction:column; overflow:hidden; background:#0f172a; }
   .map-bar { display:flex; align-items:center; gap:8px; padding:8px 16px; background:var(--card); border-bottom:1px solid var(--ln); flex-wrap:wrap; z-index:10; }
-  .map-select { padding:6px 10px; border-radius:8px; border:1px solid var(--gl); background:var(--inp); color:var(--txt); font-size:13px; max-width:240px; outline:none; }
-  .map-color { width:34px; height:30px; border:1px solid var(--gl); border-radius:6px; background:var(--inp); cursor:pointer; padding:1px; }
+  .map-select { padding:6px 10px; border-radius:8px; border:1px solid var(--gl); background:var(--inp); color:var(--txt); font-size:13px; max-width:250px; outline:none; }
   .map-stage { flex:1; position:relative; overflow:hidden; cursor:grab; user-select:none; }
   .map-stage:active { cursor:grabbing; }
   #polSvg { width:100%; height:100%; display:block; }
-  .land { stroke:#64748b; stroke-width:0.45; transition:fill .15s; cursor:pointer; }
-  .land:hover { filter:brightness(1.25); stroke:#fcd34d; stroke-width:0.8; }
+  .land { stroke:#64748b; stroke-width:0.45; transition:filter .15s; cursor:pointer; }
+  .land.claimed { stroke:#fcd34d; stroke-width:0.85; }
+  .land:hover { filter:brightness(1.22); stroke:#ffffff; stroke-width:1; }
   .map-zoom { position:absolute; bottom:16px; right:16px; display:flex; flex-direction:column; gap:5px; z-index:20; }
   .map-card { position:absolute; bottom:16px; left:16px; z-index:30; background:rgba(30,34,43,.96); border:1px solid var(--gl); border-radius:12px; padding:12px 14px; width:280px; box-shadow:0 10px 30px rgba(0,0,0,.6); display:none; }
   @media (max-width:850px) {
@@ -109,9 +109,8 @@
   <div id="mapView">
     <div class="map-bar">
       <button class="btn btn-gray" id="paintModeBtn" onclick="togglePaintMode()">👁 Режим просмотра</button>
-      <select class="map-select" id="mapSel" style="display:none" onchange="onSelMapCountry()"></select>
-      <input type="color" class="map-color" id="mapCol" value="#f59e0b" style="display:none" title="Цвет границ страны">
-      <span id="mapStatus" style="font-size:12px;color:#9ca3af">Кликни по закрашенной территории, чтобы открыть державу</span>
+      <select class="map-select" id="mapSel" style="display:none"></select>
+      <span id="mapStatus" style="font-size:12px;color:#9ca3af">Кликни по территории с флагом, чтобы открыть державу</span>
     </div>
     <div class="map-stage" id="mapStage">
       <svg id="polSvg" viewBox="0 0 1000 500"></svg>
@@ -134,7 +133,6 @@ let geoCache = null, paintMode = false, vb = { x: 0, y: 0, w: 1000, h: 500 }, dr
 const hdr = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
 const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'), escA = s => String(s || '').replace(/"/g,'&quot;');
 const NEWS = [(a,b)=>'⚡ <b>Срочно:</b> '+a+' стягивает войска к границам '+b+'!', (a,b)=>'🤝 <b>Союз:</b> '+a+' и '+b+' подписали пакт.', (a,b)=>'🔥 <b>Ультиматум:</b> '+a+' выдвинула требования к '+b+'!'];
-const PAL = ['#f59e0b','#10b981','#38bdf8','#f43f5e','#a855f7','#ec4899','#14b8a6','#eab308','#6366f1','#ef4444'];
 
 function noFlag() {
   const c = document.createElement('canvas'); c.width = 160; c.height = 100;
@@ -149,17 +147,11 @@ function switchTab(t) {
 function togglePaintMode() {
   if (!paintMode && prompt('Пароль админа (1234) для покраски карты:') !== PASS) return alert('Неверный пароль!');
   paintMode = !paintMode;
-  document.getElementById('paintModeBtn').innerText = paintMode ? '🖌 Режим покраски (ВКЛ)' : '👁 Режим просмотра';
+  document.getElementById('paintModeBtn').innerText = paintMode ? '🖌 Покраска флагами (ВКЛ)' : '👁 Режим просмотра';
   document.getElementById('paintModeBtn').className = paintMode ? 'btn btn-primary' : 'btn btn-gray';
   document.getElementById('mapSel').style.display = paintMode ? 'inline-block' : 'none';
-  document.getElementById('mapCol').style.display = paintMode ? 'inline-block' : 'none';
-  document.getElementById('mapStatus').innerText = paintMode ? 'Выбери державу и кликай по странам мира на карте, чтобы захватить/убрать территорию' : 'Кликни по закрашенной территории, чтобы открыть державу';
+  document.getElementById('mapStatus').innerText = paintMode ? 'Выбери державу и кликай по странам на карте — они зальются её флагом' : 'Кликни по территории с флагом, чтобы открыть державу';
   document.getElementById('mapCard').style.display = 'none';
-}
-function onSelMapCountry() {
-  const cid = document.getElementById('mapSel').value;
-  if (polClaims[cid]?.color) document.getElementById('mapCol').value = polClaims[cid].color;
-  else { const idx = countries.findIndex(x => x.id === cid); if (idx >= 0) document.getElementById('mapCol').value = PAL[idx % PAL.length]; }
 }
 function projX(lon) { return ((lon + 180) / 360) * 1000; }
 function projY(lat) { return ((90 - lat) / 180) * 500; }
@@ -171,26 +163,24 @@ async function renderPoliticalMap() {
 
   if (!geoCache) {
     document.getElementById('mapStatus').innerText = 'Загружаем контуры стран мира...';
-    for (const url of ['world.json?v=' + Date.now(), 'countries.geo.json?v=' + Date.now(), 'https://jsdelivr.net']) {
+    for (const url of ['world.json?v=' + Date.now(), 'countries.geo.json?v=' + Date.now()]) {
       try { const r = await fetch(url); if (r.ok) { geoCache = await r.json(); break; } } catch(e){}
     }
     if (!geoCache) { document.getElementById('mapStatus').innerText = '❌ Положи файл world.json в репозиторий на GitHub'; return; }
-    document.getElementById('mapStatus').innerText = paintMode ? 'Кликай по странам на карте для покраски' : 'Кликни по закрашенной территории, чтобы открыть державу';
+    document.getElementById('mapStatus').innerText = paintMode ? 'Кликай по странам на карте, чтобы залить их флагом' : 'Кликни по территории с флагом, чтобы открыть державу';
   }
 
   const isoToOwner = {};
   Object.entries(polClaims).forEach(([cid, obj]) => {
     const c = countries.find(x => x.id === cid);
-    if (c && Array.isArray(obj.isos)) obj.isos.forEach(iso => { isoToOwner[iso] = { c, color: obj.color || '#f59e0b' }; });
+    if (c && Array.isArray(obj.isos)) obj.isos.forEach(iso => { isoToOwner[iso] = c; });
   });
 
-  const svg = document.getElementById('polSvg');
-  let pathsHtml = '<rect x="-500" y="-250" width="2000" height="1000" fill="#0f172a"/>';
-  const ownerCenters = {};
-
+  // Считаем общий прямоугольник (bounding box) для каждой державы, чтобы флаг красиво растягивался на всю её империю
+  const ownerBounds = {};
+  const featurePaths = {};
   geoCache.features.forEach(f => {
-    const iso = f.id, rName = f.properties?.name || iso, own = isoToOwner[iso];
-    const fill = own ? own.color : '#263042';
+    const iso = f.id, own = isoToOwner[iso];
     let d = '', minX = 9999, maxX = -9999, minY = 9999, maxY = -9999;
     const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
     polys.forEach(poly => {
@@ -203,21 +193,42 @@ async function renderPoliticalMap() {
         d += 'Z';
       });
     });
-    const area = (maxX - minX) * (maxY - minY);
+    featurePaths[iso] = d;
     if (own) {
-      const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-      if (!ownerCenters[own.c.id] || area > ownerCenters[own.c.id].area) ownerCenters[own.c.id] = { cx, cy, area, c: own.c };
+      if (!ownerBounds[own.id]) ownerBounds[own.id] = { c: own, minX, maxX, minY, maxY };
+      else {
+        const b = ownerBounds[own.id];
+        if (minX < b.minX) b.minX = minX; if (maxX > b.maxX) b.maxX = maxX;
+        if (minY < b.minY) b.minY = minY; if (maxY > b.maxY) b.maxY = maxY;
+      }
     }
-    pathsHtml += '<path class="land" data-iso="'+iso+'" data-rname="'+escA(rName)+'" fill="'+fill+'" fill-opacity="'+(own?'0.82':'1')+'" d="'+d+'"/>';
   });
 
-  let flagsHtml = '';
-  Object.values(ownerCenters).forEach(({ cx, cy, c }) => {
+  // Создаём SVG-паттерны флагов строго по размерам каждой державы
+  let defsHtml = '<defs>';
+  Object.values(ownerBounds).forEach(({ c, minX, maxX, minY, maxY }) => {
     const fs = (c.flag && (c.flag.startsWith('data:') || c.flag.startsWith('http'))) ? c.flag : noFlag();
-    flagsHtml += '<g style="pointer-events:none"><rect x="'+(cx-11)+'" y="'+(cy-7)+'" width="22" height="14" rx="1.5" fill="#1e222b" stroke="#fcd34d" stroke-width="0.8"/><image href="'+fs+'" x="'+(cx-10.5)+'" y="'+(cy-6.5)+'" width="21" height="13" preserveAspectRatio="xMidYMid slice"/><text x="'+cx+'" y="'+(cy+13)+'" font-size="6.5" font-weight="800" fill="#fefce8" text-anchor="middle" stroke="#0f172a" stroke-width="1.6" paint-order="stroke">'+esc(c.name)+'</text></g>';
+    const w = Math.max(4, +(maxX - minX).toFixed(1)), h = Math.max(4, +(maxY - minY).toFixed(1));
+    defsHtml += '<pattern id="pat_'+c.id+'" patternUnits="userSpaceOnUse" x="'+minX+'" y="'+minY+'" width="'+w+'" height="'+h+'"><image href="'+fs+'" x="0" y="0" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid slice"/></pattern>';
+  });
+  defsHtml += '</defs>';
+
+  let pathsHtml = '<rect x="-500" y="-250" width="2000" height="1000" fill="#0f172a"/>';
+  geoCache.features.forEach(f => {
+    const iso = f.id, rName = f.properties?.name || iso, own = isoToOwner[iso];
+    const fill = own ? 'url(#pat_'+own.id+')' : '#263042';
+    pathsHtml += '<path class="land'+(own?' claimed':'')+'" data-iso="'+iso+'" data-rname="'+escA(rName)+'" fill="'+fill+'" d="'+featurePaths[iso]+'"/>';
   });
 
-  svg.innerHTML = pathsHtml + flagsHtml;
+  // Подписи названий поверх захваченных держав
+  let labelsHtml = '';
+  Object.values(ownerBounds).forEach(({ c, minX, maxX, minY, maxY }) => {
+    const cx = +((minX + maxX) / 2).toFixed(1), cy = +((minY + maxY) / 2).toFixed(1);
+    labelsHtml += '<text x="'+cx+'" y="'+cy+'" font-size="6.5" font-weight="800" fill="#ffffff" text-anchor="middle" stroke="#0f172a" stroke-width="2" paint-order="stroke" style="pointer-events:none">'+esc(c.name)+'</text>';
+  });
+
+  const svg = document.getElementById('polSvg');
+  svg.innerHTML = defsHtml + pathsHtml + labelsHtml;
   svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
   svg.querySelectorAll('.land').forEach(p => { p.onclick = () => onLandClick(p.dataset.iso, p.dataset.rname); });
 }
@@ -226,9 +237,7 @@ function onLandClick(iso, rName) {
   if (paintMode) {
     const cid = document.getElementById('mapSel').value;
     if (!cid) return alert('Выбери державу в списке сверху!');
-    const col = document.getElementById('mapCol').value;
-    if (!polClaims[cid]) polClaims[cid] = { color: col, isos: [] };
-    polClaims[cid].color = col;
+    if (!polClaims[cid]) polClaims[cid] = { isos: [] };
     const has = polClaims[cid].isos.includes(iso);
     Object.values(polClaims).forEach(o => { o.isos = (o.isos || []).filter(x => x !== iso); });
     if (!has) polClaims[cid].isos.push(iso);
