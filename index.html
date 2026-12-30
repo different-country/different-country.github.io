@@ -77,8 +77,11 @@
   .map-stage{flex:1;position:relative;overflow:hidden;cursor:grab;user-select:none;touch-action:none}.map-stage:active{cursor:grabbing}#polCanvas{width:100%;height:100%;display:block}
   .map-zoom{position:absolute;bottom:16px;right:14px;display:flex;flex-direction:column;gap:7px;z-index:20}
   .map-zoom button{width:42px;height:42px;font-size:16px;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.6);border-radius:12px}
-  .map-card{position:absolute;bottom:14px;left:14px;right:66px;max-width:330px;z-index:30;background:rgba(16,20,30,.97);border:1px solid var(--gl);border-radius:14px;padding:12px 14px;box-shadow:0 16px 40px rgba(0,0,0,.85);display:none;animation:popIn .2s ease-out}
+  .map-card{position:absolute;bottom:14px;left:14px;right:66px;max-width:345px;z-index:30;background:rgba(16,20,30,.97);border:1px solid var(--gl);border-radius:14px;padding:12px 14px;box-shadow:0 16px 40px rgba(0,0,0,.85);display:none;animation:popIn .2s ease-out}
   .map-hover-pill{position:absolute;top:10px;left:12px;right:12px;width:fit-content;max-width:calc(100% - 24px);z-index:25;background:rgba(13,18,30,.92);border:1px solid rgba(252,211,77,.35);color:#f8fafc;padding:5px 12px;border-radius:20px;font-size:11.5px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sim-panel{position:absolute;top:44px;left:12px;right:12px;max-width:440px;z-index:24;background:rgba(11,15,25,.92);border:1px solid rgba(248,113,113,.38);border-radius:12px;padding:7px 10px;display:flex;flex-direction:column;gap:4px;box-shadow:0 8px 24px rgba(0,0,0,.65);backdrop-filter:blur(6px)}
+  .sim-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:800;color:#fcd34d}
+  .sim-feed{font-size:11px;color:#e2e8f0;line-height:1.35;max-height:54px;overflow-y:auto}
   .map-tip{position:fixed;z-index:50;background:rgba(12,16,24,.95);border:1px solid rgba(252,211,77,.45);color:#f8fafc;padding:4px 9px;border-radius:8px;font-size:11px;line-height:1.35;pointer-events:none;display:none;box-shadow:0 6px 18px rgba(0,0,0,.65);white-space:nowrap}
   @media(max-width:850px){
     .sidebar{position:fixed;top:0;left:0;bottom:0;width:85vw;max-width:330px;transform:translateX(-105%)}
@@ -97,6 +100,7 @@
     .infobox,.form-grid{width:100%;grid-template-columns:1fr}
     .wiki-header h1{font-size:21px}
     .map-bar .btn,.map-select{font-size:11.5px;padding:6px 8px}
+    .sim-panel{max-width:calc(100% - 24px);padding:6px 9px}
     .map-zoom{bottom:14px;right:10px}
     .map-card{bottom:12px;left:10px;right:60px}
   }
@@ -126,8 +130,18 @@
   </div>
   <div class="content" id="wikiView"><div id="newsContainer"></div><div id="mainContent"><div style="text-align:center;padding:50px;color:var(--mut)"><h2>Загружаем...</h2></div></div></div>
   <div id="mapView">
-    <div class="map-bar"><button class="btn btn-gray" id="paintModeBtn" onclick="togglePaintMode()">👁 Просмотр</button><select class="map-select" id="mapSel" style="display:none" onchange="onMapCountryChange()"></select><select class="map-select" id="puppetSel" style="display:none" onchange="onPuppetChange()"></select><button class="btn btn-gold" id="fillCountryBtn" style="display:none" onclick="toggleFillCountry()">🌍 Страна: ВЫКЛ</button><button class="btn btn-gold" id="capModeBtn" style="display:none" onclick="toggleCapMode()">⭐ Столица: ВЫКЛ</button><button class="btn btn-gold" id="realPupBtn" style="display:none" onclick="toggleRealPupMode()">👑 Марионетка: ВЫКЛ</button><button class="btn btn-primary" id="autoClaimBtn" style="display:none" onclick="autoClaimFromText()">✨ Авто</button><button class="btn btn-red" id="clearCountryBtn" style="display:none" onclick="clearCountryMap()">🗑 Очистить</button><span id="mapStatus" style="font-size:11.5px;color:#cbd5e1">Загружаем карту...</span></div>
-    <div class="map-stage" id="mapStage"><div class="map-hover-pill" id="hoverPill">Нажми на регион</div><div class="map-tip" id="mapTip"></div><canvas id="polCanvas"></canvas><div class="map-zoom"><button class="btn btn-gray" onclick="zoomMap(1.5)">➕</button><button class="btn btn-gray" onclick="zoomMap(0.66)">➖</button><button class="btn btn-gray" onclick="resetZoom()">🎯</button></div><div class="map-card" id="mapCard"></div></div>
+    <div class="map-bar"><button class="btn btn-gray" id="paintModeBtn" onclick="togglePaintMode()">👁 Просмотр</button><button class="btn btn-gold" id="simToggleBtn" onclick="toggleLiveSim()">⚔️ Мир: ВКЛ</button><select class="map-select" id="mapSel" style="display:none" onchange="onMapCountryChange()"></select><select class="map-select" id="puppetSel" style="display:none" onchange="onPuppetChange()"></select><button class="btn btn-gold" id="fillCountryBtn" style="display:none" onclick="toggleFillCountry()">🌍 Страна: ВЫКЛ</button><button class="btn btn-gold" id="capModeBtn" style="display:none" onclick="toggleCapMode()">⭐ Столица: ВЫКЛ</button><button class="btn btn-gold" id="realPupBtn" style="display:none" onclick="toggleRealPupMode()">👑 Марионетка: ВЫКЛ</button><button class="btn btn-primary" id="autoClaimBtn" style="display:none" onclick="autoClaimFromText()">✨ Авто</button><button class="btn btn-red" id="clearCountryBtn" style="display:none" onclick="clearCountryMap()">🗑 Очистить</button><span id="mapStatus" style="font-size:11.5px;color:#cbd5e1">Загружаем карту...</span></div>
+    <div class="map-stage" id="mapStage">
+      <div class="map-hover-pill" id="hoverPill">Нажми на регион</div>
+      <div class="sim-panel" id="simPanel">
+        <div class="sim-head"><span id="simDateLbl">📅 День 1 • Эпоха 1</span><div style="display:flex;gap:4px"><button class="btn btn-gray" style="padding:2px 7px;font-size:10.5px" onclick="stepSimMonth(1)">⏩ +1 мес.</button><button class="btn btn-gray" style="padding:2px 6px;font-size:10.5px" onclick="stepSimMonth(0)">↺</button></div></div>
+        <div class="sim-feed" id="simFeed">⏳ Расчёт мировой дипломатии...</div>
+      </div>
+      <div class="map-tip" id="mapTip"></div>
+      <canvas id="polCanvas"></canvas>
+      <div class="map-zoom"><button class="btn btn-gray" onclick="zoomMap(1.5)">➕</button><button class="btn btn-gray" onclick="zoomMap(0.66)">➖</button><button class="btn btn-gray" onclick="resetZoom()">🎯</button></div>
+      <div class="map-card" id="mapCard"></div>
+    </div>
   </div>
   <div class="mob-dock">
     <button class="dock-btn active" id="dockWikiBtn" onclick="switchTab('wiki')"><span>📖</span><span>Вики</span></button>
@@ -152,6 +166,7 @@ let regClaims=rawMap._claims?rawMap._claims:rawMap,capitals=rawMap._caps||{},pup
 let manualFotw=localStorage.getItem('wiki_fotw_id')||'',savedNick=localStorage.getItem('wiki_nick')||'',selectedMapCid='';
 let liked=new Set(JSON.parse(localStorage.getItem('wiki_likes')||'[]')),activeId=null,isEd=false,edId=null,curFlag='',upImg=false,upQ=[],runQ=false,bgDl=false;
 let mapLoaded=false,cachedRegions=[],worldOutlinePath=null,paintMode=false,fillWholeCountry=false,capMode=false,realPupMode=false,vb={x:40,y:20,w:920,h:430},drag=null,wasDragged=false,hoverReg=null;
+let liveSimOn=true,simMonthOffset=0,worldSim={day:1,month:1,wars:[],allies:[],warClaims:{},events:[]};
 const hdr={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
 const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),escA=s=>String(s||'').replace(/"/g,'&quot;');
 const NEWS=[(a,b)=>'⚡ <b>Срочно:</b> '+a+' стягивает войска к границам '+b+'!',(a,b)=>'🤝 <b>Союз:</b> '+a+' и '+b+' подписали пакт.',(a,b)=>'🔥 <b>Ультиматум:</b> '+a+' выдвинула требования к '+b+'!'];
@@ -174,6 +189,116 @@ function unpackMapState(obj){
   if(!obj)return;
   if(obj._claims){regClaims=obj._claims||{};capitals=obj._caps||{};puppets=obj._puppets||{};realPuppets=obj._rpup||{};if(obj._ts)localMapTs=Number(obj._ts);}
   else{regClaims=obj;}
+}
+function seededRng(seed){
+  let s=(seed>>>0)||123456789;
+  return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
+}
+function runWorldSimulation(){
+  const epochMs=Date.UTC(2026,11,30);
+  const realDays=Math.max(1,Math.floor((Date.now()-epochMs)/86400000)+1);
+  const effDays=realDays+simMonthOffset*30;
+  const effMonth=Math.max(1,Math.floor((effDays-1)/30)+1);
+  const dayInMonth=((effDays-1)%30)+1;
+  worldSim={day:effDays,month:effMonth,wars:[],allies:[],warClaims:{},events:[]};
+  const lbl=document.getElementById('simDateLbl'),feed=document.getElementById('simFeed');
+  if(!cachedRegions.length||!countries.length){
+    if(lbl)lbl.innerText='📅 День '+effDays+' • Месяц '+effMonth;
+    return;
+  }
+  const cMap=Object.fromEntries(countries.map(c=>[c.id,c]));
+  const centers={},regByCid={},adjPairs=new Set();
+  for(let i=0;i<cachedRegions.length;i++){
+    const it=cachedRegions[i],cid=regClaims[it.rid];
+    if(!cid||!cMap[cid])continue;
+    if(!centers[cid])centers[cid]={sx:0,sy:0,n:0,minX:it.minX,maxX:it.maxX,minY:it.minY,maxY:it.maxY};
+    const ct=centers[cid];
+    ct.sx+=(it.minX+it.maxX)/2;ct.sy+=(it.minY+it.maxY)/2;ct.n++;
+    if(it.minX<ct.minX)ct.minX=it.minX;if(it.maxX>ct.maxX)ct.maxX=it.maxX;
+    if(it.minY<ct.minY)ct.minY=it.minY;if(it.maxY>ct.maxY)ct.maxY=it.maxY;
+    if(!regByCid[cid])regByCid[cid]=[];
+    regByCid[cid].push(it);
+  }
+  const activeCids=Object.keys(centers).filter(cid=>centers[cid].n>0);
+  activeCids.forEach(cid=>{centers[cid].cx=centers[cid].sx/centers[cid].n;centers[cid].cy=centers[cid].sy/centers[cid].n;});
+  for(let i=0;i<activeCids.length;i++){
+    for(let j=i+1;j<activeCids.length;j++){
+      const a=activeCids[i],b=activeCids[j],ca=centers[a],cb=centers[b];
+      if(ca.maxX+18<cb.minX||cb.maxX+18<ca.minX||ca.maxY+18<cb.minY||cb.maxY+18<ca.minY)continue;
+      if(Math.hypot(ca.cx-cb.cx,ca.cy-cb.cy)<140)adjPairs.add(a+'|'+b);
+    }
+  }
+  const pairs=Array.from(adjPairs);
+  if(!pairs.length){
+    if(lbl)lbl.innerText='📅 День '+effDays+' • Месяц '+effMonth+' • Мир';
+    if(feed)feed.innerHTML='🕊 В мире царит спокойствие. Нажми <b>«⏩ +1 мес.»</b>, чтобы промотать время.';
+    return;
+  }
+  for(let m=1;m<=effMonth;m++){
+    const rng=seededRng(m*97531+pairs.length*17);
+    const shuffled=[...pairs].sort(()=>rng()-0.5);
+    const warCount=Math.min(6,Math.max(2,Math.floor(shuffled.length*0.04)));
+    const allyCount=Math.min(7,Math.max(2,Math.floor(shuffled.length*0.05)));
+    const curWars=[],curAllies=[],busy=new Set();
+    for(let k=0;k<shuffled.length&&curWars.length<warCount;k++){
+      const [a,b]=shuffled[k].split('|');
+      if(busy.has(a)||busy.has(b)||puppets[a]===b||puppets[b]===a)continue;
+      busy.add(a);busy.add(b);
+      curWars.push({a,b,ca:centers[a],cb:centers[b]});
+    }
+    for(let k=0;k<shuffled.length&&curAllies.length<allyCount;k++){
+      const [a,b]=shuffled[k].split('|');
+      if(busy.has(a)||busy.has(b))continue;
+      busy.add(a);busy.add(b);
+      curAllies.push({a,b,ca:centers[a],cb:centers[b]});
+    }
+    if(liveSimOn){
+      curWars.forEach((w,wi)=>{
+        const winner=(rng()>0.5)?w.a:w.b,loser=(winner===w.a)?w.b:w.a;
+        const lRegs=regByCid[loser]||[];
+        if(lRegs.length>1){
+          const take=Math.min(lRegs.length-1,1+Math.floor(rng()*2));
+          const sorted=[...lRegs].sort((r1,r2)=>Math.hypot((r1.minX+r1.maxX)/2-centers[winner].cx,(r1.minY+r1.maxY)/2-centers[winner].cy)-Math.hypot((r2.minX+r2.maxX)/2-centers[winner].cx,(r2.minY+r2.maxY)/2-centers[winner].cy));
+          for(let t=0;t<take;t++){
+            worldSim.warClaims[sorted[t].rid]=winner;
+            if(!regByCid[winner])regByCid[winner]=[];
+            regByCid[winner].push(sorted[t]);
+          }
+          regByCid[loser]=sorted.slice(take);
+        }
+        if(m===effMonth){
+          worldSim.events.push('⚔️ <b>Война:</b> '+esc(cMap[w.a]?.name)+' vs '+esc(cMap[w.b]?.name)+' (лидирует <b>'+esc(cMap[winner]?.name)+'</b>)');
+        }
+      });
+      if(m===effMonth){
+        curAllies.forEach(al=>{
+          worldSim.events.push('🤝 <b>Союз:</b> '+esc(cMap[al.a]?.name)+' и '+esc(cMap[al.b]?.name));
+        });
+      }
+    }
+    if(m===effMonth){
+      worldSim.wars=curWars;
+      worldSim.allies=curAllies;
+    }
+  }
+  if(lbl)lbl.innerText='📅 День '+effDays+' (день '+dayInMonth+'/30) • Месяц '+effMonth;
+  if(feed){
+    feed.innerHTML=liveSimOn?(worldSim.events.length?worldSim.events.join('<br>'):'🕊 Пограничных конфликтов в этом месяце нет.'):'⏸ Симуляция мира поставлена на паузу.';
+  }
+}
+function toggleLiveSim(){
+  liveSimOn=!liveSimOn;
+  const b=document.getElementById('simToggleBtn');
+  b.innerText=liveSimOn?'⚔️ Мир: ВКЛ':'⏸ Мир: ПАУЗА';
+  b.className=liveSimOn?'btn btn-gold':'btn btn-gray';
+  document.getElementById('simPanel').style.display=liveSimOn?'flex':'none';
+  runWorldSimulation();
+  if(cachedRegions.length){rebuildMapCache();requestRender(true);}
+}
+function stepSimMonth(delta){
+  if(delta===0)simMonthOffset=0;else simMonthOffset+=delta;
+  runWorldSimulation();
+  if(cachedRegions.length){rebuildMapCache();requestRender(true);}
 }
 async function seedAllRealCountries(){
   if(prompt('Пароль админа (1234):')!==PASS)return alert('Неверный пароль!');
@@ -211,7 +336,7 @@ async function seedAllRealCountries(){
       if(!regClaims[it.rid]&&a3ToId[it.a3]){regClaims[it.rid]=a3ToId[it.a3];painted++;}
     });
     await saveDB(countries);saveMapState();renderAll();
-    if(cachedRegions.length){rebuildMapCache();requestRender(true);}
+    if(cachedRegions.length){runWorldSimulation();rebuildMapCache();requestRender(true);}
     document.getElementById('mapStatus').innerText='🌍 Стран: '+countries.length+' • Захвачено: '+Object.keys(regClaims).length;
     if(addedRows.length&&confirm('Добавлено '+addedRows.length+' стран мира и закрашено '+painted+' регионов! Отправить в общую базу для друга?')){
       enqUp(addedRows);
@@ -251,7 +376,7 @@ function onPuppetChange(){
   const cid=document.getElementById('mapSel').value,over=document.getElementById('puppetSel').value;
   if(!cid)return alert('Сначала выбери державу!');
   if(over)puppets[cid]=over;else delete puppets[cid];
-  saveMapState();rebuildMapCache();requestRender(true);
+  saveMapState();runWorldSimulation();rebuildMapCache();requestRender(true);
 }
 function clearCountryMap(){
   const cid=document.getElementById('mapSel').value;
@@ -266,7 +391,7 @@ function clearCountryMap(){
   if(!confirm('Удалить ВСЕ территории, столицу и марионеток державы «'+cname+'» с карты?'))return;
   saveMapState();onMapCountryChange();
   document.getElementById('mapStatus').innerText='🗑 Удалены территории «'+cname+'» • Захвачено: '+Object.keys(regClaims).length;
-  rebuildMapCache();requestRender(true);
+  runWorldSimulation();rebuildMapCache();requestRender(true);
 }
 function togglePaintMode(){
   if(!paintMode&&prompt('Пароль админа (1234):')!==PASS)return alert('Неверный пароль!');
@@ -307,7 +432,7 @@ function autoClaimFromText(){
   if(!added)return alert('В тексте статьи «'+c.name+'» не найдено точных названий стран, областей или столиц. Допиши их в описание или столицу!');
   saveMapState();
   document.getElementById('mapStatus').innerText='✨ Авто-залито регионов для «'+c.name+'»: '+added;
-  rebuildMapCache();requestRender(true);
+  runWorldSimulation();rebuildMapCache();requestRender(true);
 }
 function buildRegionPath(g){
   const p2d=new Path2D(),rings=[];
@@ -352,7 +477,7 @@ function mergeGeoData(world,adm1){
     }
   });
   worldOutlinePath=wP2d;cachedRegions=list;window._regById=byId;
-  rebuildMapCache();requestRender(true);
+  runWorldSimulation();rebuildMapCache();requestRender(true);
 }
 const flagImgs={};
 let flagTimer=null;
@@ -375,18 +500,23 @@ function getFlagImg(c){
   img.src=src;flagImgs[c.id]={src,el:null};
   return null;
 }
-let mapCache={groups:[],freePath:null,unclaimedPath:null,realBorderPath:null};
+function getEffectiveOwner(rid){
+  if(liveSimOn&&worldSim.warClaims[rid])return worldSim.warClaims[rid];
+  return regClaims[rid]||'';
+}
+let mapCache={groups:[],freePath:null,unclaimedPath:null,realBorderPath:null,warConqPath:null};
 function rebuildMapCache(){
   if(!cachedRegions.length)return;
   const cMap=Object.fromEntries(countries.map(c=>[c.id,c]));
-  const grpMap={},freeP=new Path2D(),unclP=new Path2D(),realOut=new Path2D();
+  const grpMap={},freeP=new Path2D(),unclP=new Path2D(),realOut=new Path2D(),warP=new Path2D();
   for(let i=0;i<cachedRegions.length;i++){
-    const it=cachedRegions[i],cid=regClaims[it.rid],own=cid?cMap[cid]:null;
+    const it=cachedRegions[i],cid=getEffectiveOwner(it.rid),own=cid?cMap[cid]:null;
     const rpOver=realPuppets[it.a3]?cMap[realPuppets[it.a3]]:null;
     if(!own&&!rpOver){
       freeP.addPath(it.p2d);unclP.addPath(it.p2d);
       continue;
     }
+    if(liveSimOn&&worldSim.warClaims[it.rid])warP.addPath(it.p2d);
     const key=rpOver?('rp_'+it.a3):('c_'+cid);
     const holder=rpOver||own;
     if(!grpMap[key]){
@@ -427,6 +557,7 @@ function rebuildMapCache(){
   mapCache.freePath=freeP;
   mapCache.unclaimedPath=unclP;
   mapCache.realBorderPath=realOut;
+  mapCache.warConqPath=warP;
 }
 let snapCv=document.createElement('canvas'),snapVb=null,snapDirty=true,settleTimer=null,renderQueued=false;
 function requestRender(forceHD=false){
@@ -489,6 +620,15 @@ function renderVectorScene(ctx,cw,ch,dpr,v){
     }
     ctx.restore();
   }
+  if(liveSimOn&&mapCache.warConqPath){
+    ctx.save();
+    ctx.fillStyle='rgba(239,68,68,0.22)';
+    ctx.fill(mapCache.warConqPath);
+    ctx.strokeStyle='#ef4444';
+    ctx.lineWidth=Math.max(0.35,1.6*px);
+    ctx.stroke(mapCache.warConqPath);
+    ctx.restore();
+  }
   if(mapCache.realBorderPath){
     ctx.strokeStyle='#0b101d';
     ctx.lineWidth=Math.max(0.18,1.0*px);
@@ -509,6 +649,33 @@ function renderVectorScene(ctx,cw,ch,dpr,v){
       ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(0.28,1.4*px);ctx.stroke(g.outerBorder);
     }
     ctx.restore();
+  }
+  if(liveSimOn){
+    worldSim.allies.forEach(al=>{
+      if(!al.ca||!al.cb)return;
+      ctx.save();
+      ctx.beginPath();ctx.moveTo(al.ca.cx,al.ca.cy);ctx.lineTo(al.cb.cx,al.cb.cy);
+      ctx.setLineDash([Math.max(1,4*px),Math.max(0.8,3*px)]);
+      ctx.strokeStyle='#34d399';ctx.lineWidth=Math.max(0.4,1.8*px);ctx.stroke();
+      const mx=(al.ca.cx+al.cb.cx)/2,my=(al.ca.cy+al.cb.cy)/2;
+      ctx.beginPath();ctx.arc(mx,my,Math.max(1.2,4.5*px),0,Math.PI*2);
+      ctx.fillStyle='#065f46';ctx.fill();ctx.lineWidth=Math.max(0.3,1.2*px);ctx.strokeStyle='#34d399';ctx.stroke();
+      ctx.restore();
+    });
+    worldSim.wars.forEach(w=>{
+      if(!w.ca||!w.cb)return;
+      ctx.save();
+      ctx.beginPath();ctx.moveTo(w.ca.cx,w.ca.cy);ctx.lineTo(w.cb.cx,w.cb.cy);
+      ctx.strokeStyle='#050811';ctx.lineWidth=Math.max(0.7,3.4*px);ctx.stroke();
+      ctx.strokeStyle='#ef4444';ctx.lineWidth=Math.max(0.4,2.0*px);ctx.stroke();
+      const mx=(w.ca.cx+w.cb.cx)/2,my=(w.ca.cy+w.cb.cy)/2,r=Math.max(1.8,6.5*px);
+      ctx.beginPath();ctx.arc(mx,my,r,0,Math.PI*2);
+      ctx.fillStyle='#991b1b';ctx.fill();ctx.lineWidth=Math.max(0.35,1.4*px);ctx.strokeStyle='#fca5a5';ctx.stroke();
+      ctx.beginPath();ctx.moveTo(mx-r*0.5,my-r*0.5);ctx.lineTo(mx+r*0.5,my+r*0.5);
+      ctx.moveTo(mx+r*0.5,my-r*0.5);ctx.lineTo(mx-r*0.5,my+r*0.5);
+      ctx.strokeStyle='#fef08a';ctx.lineWidth=Math.max(0.35,1.4*px);ctx.stroke();
+      ctx.restore();
+    });
   }
   const cMap=Object.fromEntries(countries.map(c=>[c.id,c]));
   Object.entries(capitals).forEach(([cid,rid])=>{
@@ -579,8 +746,9 @@ function hitTest(mx,my){
 function updateHoverUI(it,clientX,clientY,showTip){
   if(!it){tip.style.display='none';return;}
   const rpOver=realPuppets[it.a3]?countries.find(x=>x.id===realPuppets[it.a3]):null;
-  const cid=regClaims[it.rid],own=cid?countries.find(x=>x.id===cid):null;
+  const cid=getEffectiveOwner(it.rid),own=cid?countries.find(x=>x.id===cid):null;
   const isCap=own&&capitals[cid]===it.rid;
+  const isConq=liveSimOn&&!!worldSim.warClaims[it.rid];
   const over=own&&puppets[cid]?countries.find(x=>x.id===puppets[cid]):null;
   if(rpOver){
     pill.innerHTML='📍 <b>'+esc(it.lbl)+'</b> — <span style="color:#fbbf24;font-weight:800">👑 Марионетка '+esc(rpOver.name)+'</span>';
@@ -588,8 +756,9 @@ function updateHoverUI(it,clientX,clientY,showTip){
   }else if(own){
     const capTxt=isCap?(' • ⭐ '+(own.capital||it.rname)):'';
     const pupTxt=over?(' ('+over.name+')'):'';
-    pill.innerHTML='📍 <b>'+esc(it.lbl)+'</b> — <span style="color:#fcd34d;font-weight:800">'+(isCap?'⭐ ':'👑 ')+esc(own.name)+esc(pupTxt)+'</span>';
-    if(showTip)tip.innerHTML='<b style="color:#fcd34d">'+esc(own.name)+'</b>'+esc(pupTxt)+esc(capTxt)+'<br><span style="color:#94a3b8">'+esc(it.lbl)+'</span>';
+    const warTag=isConq?' ⚔️':'';
+    pill.innerHTML='📍 <b>'+esc(it.lbl)+'</b> — <span style="color:#fcd34d;font-weight:800">'+(isCap?'⭐ ':'👑 ')+esc(own.name)+esc(pupTxt)+warTag+'</span>';
+    if(showTip)tip.innerHTML='<b style="color:#fcd34d">'+esc(own.name)+'</b>'+esc(pupTxt)+esc(capTxt)+warTag+'<br><span style="color:#94a3b8">'+esc(it.lbl)+'</span>';
   }else{
     pill.innerHTML='📍 <b>'+esc(it.lbl)+'</b> <span style="color:#94a3b8">(свободно)</span>';
     if(showTip)tip.innerHTML=esc(it.lbl);
@@ -605,7 +774,7 @@ async function initMap(){
   sel.innerHTML='<option value="">-- Выбери державу --</option>'+countries.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
   if(cur&&countries.some(c=>c.id===cur))sel.value=cur;
   onMapCountryChange();
-  if(mapLoaded){rebuildMapCache();return requestRender(true);}
+  if(mapLoaded){runWorldSimulation();rebuildMapCache();return requestRender(true);}
   mapLoaded=true;
   document.getElementById('mapStatus').innerText='⏳ Загружаем карту...';
   const world=await getJson(CDN_WLD);if(world)mergeGeoData(world,null);
@@ -640,10 +809,10 @@ function onRegClick(rid,rname){
     }
     saveMapState();
     document.getElementById('mapStatus').innerText='Регионов: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
-    rebuildMapCache();requestRender(true);
+    runWorldSimulation();rebuildMapCache();requestRender(true);
   }else{
     const rpOver=it&&realPuppets[it.a3]?countries.find(x=>x.id===realPuppets[it.a3]):null;
-    const cid=regClaims[rid],card=document.getElementById('mapCard');
+    const cid=getEffectiveOwner(rid),card=document.getElementById('mapCard');
     card.style.display='block';
     if(rpOver){
       const fs=(rpOver.flag&&(rpOver.flag.startsWith('data:')||rpOver.flag.startsWith('http')))?rpOver.flag:noFlag();
@@ -653,11 +822,13 @@ function onRegClick(rid,rname){
     if(!cid){card.innerHTML='<div style="display:flex;justify-content:space-between"><b style="color:#e2e8f0;font-size:13px">🗺 '+esc(rname)+'</b><span style="cursor:pointer;color:#94a3b8" onclick="this.parentElement.parentElement.style.display=\'none\'">✕</span></div><div style="font-size:11px;color:#94a3b8;margin-top:4px">Нейтральный регион</div>';return;}
     const c=countries.find(x=>x.id===cid);if(!c)return;
     const fs=(c.flag&&(c.flag.startsWith('data:')||c.flag.startsWith('http')))?c.flag:noFlag();
-    const rc=Object.values(regClaims).filter(x=>x===cid).length;
+    const rc=cachedRegions.filter(x=>getEffectiveOwner(x.rid)===cid).length;
     const isCap=capitals[cid]===rid;
     const over=puppets[cid]?countries.find(x=>x.id===puppets[cid]):null;
     const pupList=[...Object.entries(puppets).filter(([,v])=>v===cid).map(([k])=>countries.find(x=>x.id===k)?.name),...Object.entries(realPuppets).filter(([,v])=>v===cid).map(([a3])=>cachedRegions.find(x=>x.a3===a3)?.cname)].filter(Boolean);
-    card.innerHTML='<div style="display:flex;gap:10px;align-items:center;margin-bottom:9px"><img src="'+fs+'" style="width:64px;height:42px;object-fit:cover;border-radius:6px;border:1px solid #fcd34d"><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between"><b style="color:#fcd34d;font-size:13.5px">'+esc(c.name)+'</b><span style="cursor:pointer;color:#94a3b8" onclick="document.getElementById(\'mapCard\').style.display=\'none\'">✕</span></div><div style="font-size:11px;color:#e5e7eb">'+(isCap?'⭐ <b>Столица</b> • ':'📍 ')+esc(rname)+'</div>'+(over?'<div style="font-size:11px;color:#fbbf24">👑 Марионетка: <b>'+esc(over.name)+'</b></div>':'')+(pupList.length?'<div style="font-size:11px;color:#6ee7b7">🛡 Вассалы: <b>'+esc(pupList.join(', '))+'</b></div>':'')+'<div style="font-size:11px;color:#9ca3af">Регионов: <b style="color:#fcd34d">'+rc+'</b></div></div></div><button class="btn btn-primary" style="width:100%" onclick="switchTab(\'wiki\');openCountry(\''+c.id+'\')">📖 Открыть статью</button>';
+    const warEnemies=liveSimOn?worldSim.wars.filter(w=>w.a===cid||w.b===cid).map(w=>countries.find(x=>x.id===(w.a===cid?w.b:w.a))?.name).filter(Boolean):[];
+    const allyNames=liveSimOn?worldSim.allies.filter(al=>al.a===cid||al.b===cid).map(al=>countries.find(x=>x.id===(al.a===cid?al.b:al.a))?.name).filter(Boolean):[];
+    card.innerHTML='<div style="display:flex;gap:10px;align-items:center;margin-bottom:9px"><img src="'+fs+'" style="width:64px;height:42px;object-fit:cover;border-radius:6px;border:1px solid #fcd34d"><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between"><b style="color:#fcd34d;font-size:13.5px">'+esc(c.name)+'</b><span style="cursor:pointer;color:#94a3b8" onclick="document.getElementById(\'mapCard\').style.display=\'none\'">✕</span></div><div style="font-size:11px;color:#e5e7eb">'+(isCap?'⭐ <b>Столица</b> • ':'📍 ')+esc(rname)+'</div>'+(over?'<div style="font-size:11px;color:#fbbf24">👑 Марионетка: <b>'+esc(over.name)+'</b></div>':'')+(pupList.length?'<div style="font-size:11px;color:#6ee7b7">🛡 Вассалы: <b>'+esc(pupList.join(', '))+'</b></div>':'')+(warEnemies.length?'<div style="font-size:11px;color:#f87171">⚔️ Война с: <b>'+esc(warEnemies.join(', '))+'</b></div>':'')+(allyNames.length?'<div style="font-size:11px;color:#34d399">🤝 Союзники: <b>'+esc(allyNames.join(', '))+'</b></div>':'')+'<div style="font-size:11px;color:#9ca3af">Регионов: <b style="color:#fcd34d">'+rc+'</b></div></div></div><button class="btn btn-primary" style="width:100%" onclick="switchTab(\'wiki\');openCountry(\''+c.id+'\')">📖 Открыть статью</button>';
   }
 }
 let targetVb=null,animId=null;
@@ -791,7 +962,7 @@ async function loadSeed(){
     await saveDB(countries);if(!activeId&&countries.length)activeId=countries[0].id;
     renderAll();if(activeId&&!isEd)renderArticle(activeId);
     if(cachedRegions.length){
-      rebuildMapCache();
+      runWorldSimulation();rebuildMapCache();
       document.getElementById('mapStatus').innerText='Регионов: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
       requestRender(true);
     }
@@ -827,7 +998,7 @@ async function syncAll(man=false){
     if(!activeId&&countries.length)activeId=countries[0].id;
     renderAll();if(!isEd&&activeId)renderArticle(activeId);
     if(cachedRegions.length){
-      rebuildMapCache();
+      runWorldSimulation();rebuildMapCache();
       document.getElementById('mapStatus').innerText='Регионов: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
       if(document.getElementById('mapView').style.display==='flex')requestRender(true);
     }
@@ -1001,7 +1172,7 @@ function importWiki(e){
       rows.forEach(r=>{const i=countries.findIndex(x=>x.id===r.id);i>=0?countries[i]=r:countries.push(r);});
       await saveDB(countries);if(!activeId&&countries.length)activeId=countries[0].id;
       renderAll();if(activeId)renderArticle(activeId);
-      if(cachedRegions.length){rebuildMapCache();requestRender(true);}
+      if(cachedRegions.length){runWorldSimulation();rebuildMapCache();requestRender(true);}
       if(confirm('Загружено '+rows.length+' стран! Отправить в базу?'))enqUp(rows);
     }catch(err){alert('Ошибка');}
   };
