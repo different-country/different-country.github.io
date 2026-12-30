@@ -137,7 +137,7 @@
     <div class="map-stage" id="mapStage">
       <div class="map-hover-pill" id="hoverPill">Нажми на регион</div>
       <div class="sim-panel" id="simPanel">
-        <div class="sim-head"><span id="simDateLbl">📰 Военная сводка • День 1</span><div style="display:flex;gap:5px;align-items:center"><button class="btn btn-primary" style="padding:3px 8px;font-size:11px" onclick="stepSimMonth(1)">⏩ +1 мес.</button><button class="btn btn-gray" style="padding:3px 7px;font-size:11px" onclick="stepSimMonth(0)">↺</button><button class="btn btn-gray" id="simMinBtn" style="padding:3px 8px;font-size:11px" onclick="toggleSimCollapse()">−</button></div></div>
+        <div class="sim-head"><span id="simDateLbl">🎄 ТЕСТ (старт 1 янв 00:00)</span><div style="display:flex;gap:5px;align-items:center"><button class="btn btn-primary" style="padding:3px 8px;font-size:11px" onclick="stepSimMonth(1)">⏩ +1 мес.</button><button class="btn btn-gray" style="padding:3px 7px;font-size:11px" onclick="stepSimMonth(0)">↺</button><button class="btn btn-gray" id="simMinBtn" style="padding:3px 8px;font-size:11px" onclick="toggleSimCollapse()">−</button></div></div>
         <div class="sim-feed" id="simFeed">⏳ Анализ пограничных держав...</div>
       </div>
       <div class="map-tip" id="mapTip"></div>
@@ -200,15 +200,17 @@ function seededRng(seed){
   return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
 }
 function runWorldSimulation(){
-  const epochMs=Date.UTC(2026,11,30);
-  const realDays=Math.max(1,Math.floor((Date.now()-epochMs)/86400000)+1);
+  const start2027=Date.UTC(2026,11,31,21,0,0);
+  const isTest=Date.now()<start2027;
+  const realDays=isTest?1:(Math.floor((Date.now()-start2027)/86400000)+1);
   const effDays=realDays+simMonthOffset*30;
   const completedMonths=Math.max(0,Math.floor((effDays-1)/30));
   const dayInMonth=((effDays-1)%30)+1;
+  const tag=(isTest&&simMonthOffset===0)?'🎄 ТЕСТ (старт 1 янв 00:00)':'📅 2027';
   worldSim={day:effDays,month:completedMonths,wars:[],troops:[],quarrels:[],allies:[],warClaims:{},events:[]};
   const lbl=document.getElementById('simDateLbl'),feed=document.getElementById('simFeed');
   if(!cachedRegions.length||!countries.length){
-    if(lbl)lbl.innerText='📰 Сводка • День '+effDays+' • Месяц '+completedMonths;
+    if(lbl)lbl.innerText=tag+' • День '+effDays+' • Мес.: '+completedMonths;
     return;
   }
   const cMap=Object.fromEntries(countries.map(c=>[c.id,c]));
@@ -246,7 +248,7 @@ function runWorldSimulation(){
   });
   const pairs=Array.from(adjPairs);
   if(!pairs.length){
-    if(lbl)lbl.innerText='📰 Сводка • День '+effDays+' • Старт мира';
+    if(lbl)lbl.innerText=tag+' • День '+effDays+' • Старт мира';
     if(feed)feed.innerHTML='<div class="sim-item">🕊 На границах пока спокойно. Нажми <b>«⏩ +1 мес.»</b>, чтобы промотать время.</div>';
     return;
   }
@@ -313,7 +315,7 @@ function runWorldSimulation(){
       worldSim.allies=curAllies;
     }
   }
-  if(lbl)lbl.innerText='📰 Сводка • День '+effDays+' (день '+dayInMonth+'/30) • Мес.: '+completedMonths;
+  if(lbl)lbl.innerText=tag+' • День '+effDays+' ('+dayInMonth+'/30) • Мес.: '+completedMonths;
   if(feed){
     feed.style.display=simCollapsed?'none':'flex';
     feed.innerHTML=liveSimOn?(worldSim.events.length?worldSim.events.join(''):'<div class="sim-item">🕊 На границах всё спокойно.</div>'):'<div class="sim-item">⏸ Военная симуляция на паузе.</div>';
@@ -1285,7 +1287,8 @@ function renderAll(){
     fb.innerHTML='<div class="fotw-card" onclick="switchTab(\'wiki\');openCountry(\''+w.id+'\')">'
       +'<div class="fotw-label"><span>👑 Флаг недели</span><span>'+top+'</span></div>'
       +'<div class="fotw-main"><img class="fotw-flag" src="'+fs+'">'
-      +'<div style="overflow:hidden"><div class="fotw-name">'+esc(w.name)+'</div><div class="fotw-sub">'+sub+'</div></div></div></div>';
+      +'<div style="overflow:hidden"><div class="fotw-name">'+esc(w.name)+'</div>'
+      +'<div class="fotw-sub">'+sub+'</div></div></div></div>';
   }
   const cnt={};
   countries.forEach(c=>{
