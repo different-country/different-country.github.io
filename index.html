@@ -447,7 +447,7 @@ function requestRender(forceHD=false){
 }
 function scheduleHDSettle(){
   clearTimeout(settleTimer);
-  settleTimer=setTimeout(()=>requestRender(true),110);
+  settleTimer=setTimeout(()=>requestRender(true),25);
 }
 function renderVectorScene(ctx,cw,ch,dpr,v){
   ctx.save();
@@ -523,23 +523,28 @@ function renderCanvas(){
   const cv=document.getElementById('polCanvas');
   if(!cv||document.getElementById('mapView').style.display!=='flex')return;
   const stg=document.getElementById('mapStage');
-  const dpr=IS_MOB?Math.min(window.devicePixelRatio||1,1.75):Math.min(window.devicePixelRatio||1,2);
+  const dpr=IS_MOB?Math.min(window.devicePixelRatio||1,1.35):Math.min(window.devicePixelRatio||1,1.8);
   const cw=stg.clientWidth,ch=stg.clientHeight;
   if(!cw||!ch)return;
   const pw=Math.round(cw*dpr),ph=Math.round(ch*dpr);
   if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;snapDirty=true;}
   const ctx=cv.getContext('2d');
   const isMoving=!!(drag||pinchDist>0||animId);
-  if(!isMoving&&(snapDirty||!snapVb||snapCv.width!==pw||snapCv.height!==ph)){
-    snapCv.width=pw;snapCv.height=ph;
-    renderVectorScene(snapCv.getContext('2d'),cw,ch,dpr,vb);
-    snapVb={...vb};snapDirty=false;
+  const pad=2.0;
+  const sw=Math.round(pw*pad),sh=Math.round(ph*pad);
+  const outOfBounds=snapVb&&(vb.x<snapVb.x||vb.y<snapVb.y||(vb.x+vb.w)>(snapVb.x+snapVb.w)||(vb.y+vb.h)>(snapVb.y+snapVb.h));
+  if((!isMoving&&snapDirty)||!snapVb||snapCv.width!==sw||snapCv.height!==sh||(!isMoving&&outOfBounds)){
+    snapCv.width=sw;snapCv.height=sh;
+    const exW=vb.w*(pad-1),exH=vb.h*(pad-1);
+    const bigVb={x:vb.x-exW/2,y:vb.y-exH/2,w:vb.w*pad,h:vb.h*pad};
+    renderVectorScene(snapCv.getContext('2d'),cw*pad,ch*pad,dpr,bigVb);
+    snapVb=bigVb;snapDirty=false;
   }
   ctx.clearRect(0,0,pw,ph);
   if(snapVb&&snapCv.width>0){
-    const scNow=Math.min(cw/vb.w,ch/vb.h),scSnap=Math.min(cw/snapVb.w,ch/snapVb.h);
+    const scNow=Math.min(cw/vb.w,ch/vb.h),scSnap=Math.min((cw*pad)/snapVb.w,(ch*pad)/snapVb.h);
     const offNowX=(cw-vb.w*scNow)/2-vb.x*scNow,offNowY=(ch-vb.h*scNow)/2-vb.y*scNow;
-    const offSnapX=(cw-snapVb.w*scSnap)/2-snapVb.x*scSnap,offSnapY=(ch-snapVb.h*scSnap)/2-snapVb.y*scSnap;
+    const offSnapX=(cw*pad-snapVb.w*scSnap)/2-snapVb.x*scSnap,offSnapY=(ch*pad-snapVb.h*scSnap)/2-snapVb.y*scSnap;
     const relSc=scNow/scSnap;
     const dx=(offNowX-offSnapX*relSc)*dpr,dy=(offNowY-offSnapY*relSc)*dpr;
     ctx.drawImage(snapCv,dx,dy,snapCv.width*relSc,snapCv.height*relSc);
