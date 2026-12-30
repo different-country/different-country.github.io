@@ -732,14 +732,24 @@ async function loadDB(){
 }
 async function loadSeed(){
   try{
-    const r=await fetch('seed.json?v='+Date.now());if(!r.ok)return;
+    const r=await fetch('seed.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;
     const d=await r.json(),list=(Array.isArray(d)?d:(d.countries||[])).filter(x=>x&&!x.id.startsWith('__'));
     if(!list.length)return;
-    const map=new Map();list.forEach(c=>map.set(c.id,c));
-    countries.forEach(c=>{const o=map.get(c.id);map.set(c.id,o?{...o,...c,flag:c.flag||o.flag}:c);});
-    countries=Array.from(map.values()).sort((a,b)=>Number(a.id)-Number(b.id));
+    const map=new Map();countries.forEach(c=>map.set(c.id,c));
+    list.forEach(s=>{
+      const ex=map.get(s.id);
+      if(ex){
+        const bestDesc=(s.desc&&s.desc.trim())?s.desc:(ex.desc||'');
+        const bestFlag=(s.flag&&s.flag.trim())?s.flag:(ex.flag||'');
+        map.set(s.id,{...ex,...s,desc:bestDesc,flag:bestFlag,_nf:false});
+      }else{
+        map.set(s.id,{...s,_nf:false});
+      }
+    });
+    countries=Array.from(map.values());
     await saveDB(countries);if(!activeId&&countries.length)activeId=countries[0].id;
     renderAll();if(activeId&&!isEd)renderArticle(activeId);
+    if(cachedRegions.length){rebuildMapCache();requestRender();}
   }catch(e){}
 }
 async function syncAll(man=false){
