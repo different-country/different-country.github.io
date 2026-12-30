@@ -364,10 +364,12 @@ function getFlagImg(c){
   const img=new Image();img.crossOrigin='anonymous';
   img.onload=()=>{
     const cv=document.createElement('canvas');
-    cv.width=IS_MOB?72:240;cv.height=IS_MOB?45:150;
-    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    cv.width=IS_MOB?180:380;cv.height=IS_MOB?112:240;
+    const cx=cv.getContext('2d');
+    cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
+    cx.drawImage(img,0,0,cv.width,cv.height);
     flagImgs[c.id]={src,el:cv};
-    if(!flagTimer)flagTimer=setTimeout(()=>{flagTimer=null;requestRender(true);},180);
+    if(!flagTimer)flagTimer=setTimeout(()=>{flagTimer=null;requestRender(true);},140);
   };
   img.onerror=()=>{flagImgs[c.id]={src,el:null};};
   img.src=src;flagImgs[c.id]={src,el:null};
@@ -435,11 +437,13 @@ function requestRender(forceHD=false){
 }
 function scheduleHDSettle(){
   clearTimeout(settleTimer);
-  settleTimer=setTimeout(()=>requestRender(true),IS_MOB?90:35);
+  settleTimer=setTimeout(()=>requestRender(true),IS_MOB?65:30);
 }
 function renderVectorScene(ctx,cw,ch,dpr,v){
   ctx.save();
   ctx.scale(dpr,dpr);
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality='high';
   ctx.clearRect(0,0,cw,ch);
   const sc=Math.min(cw/v.w,ch/v.h);
   const offX=(cw-v.w*sc)/2-v.x*sc,offY=(ch-v.h*sc)/2-v.y*sc;
@@ -468,7 +472,7 @@ function renderVectorScene(ctx,cw,ch,dpr,v){
     const g=mapCache.groups[i];
     if(g.maxX<visMinX||g.minX>visMaxX||g.maxY<visMinY||g.minY>visMaxY)continue;
     const bw=g.maxX-g.minX,bh=g.maxY-g.minY;
-    if(IS_MOB&&bw*sc<2&&bh*sc<2)continue;
+    if(IS_MOB&&bw*sc<1.5&&bh*sc<1.5)continue;
     const img=getFlagImg(g.holder);
     ctx.save();
     ctx.clip(g.p2d);
@@ -521,7 +525,7 @@ function renderCanvas(){
   const cv=document.getElementById('polCanvas');
   if(!cv||document.getElementById('mapView').style.display!=='flex')return;
   const stg=document.getElementById('mapStage');
-  const dpr=IS_MOB?1:Math.min(window.devicePixelRatio||1,1.75);
+  const dpr=IS_MOB?Math.min(window.devicePixelRatio||1,1.45):Math.min(window.devicePixelRatio||1,1.9);
   const cw=stg.clientWidth,ch=stg.clientHeight;
   if(!cw||!ch)return;
   const pw=Math.round(cw*dpr),ph=Math.round(ch*dpr);
