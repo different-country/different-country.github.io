@@ -175,25 +175,6 @@ function unpackMapState(obj){
   if(obj._claims){regClaims=obj._claims||{};capitals=obj._caps||{};puppets=obj._puppets||{};realPuppets=obj._rpup||{};if(obj._ts)localMapTs=Number(obj._ts);}
   else{regClaims=obj;}
 }
-async function fetchMapCloud(){
-  if(Object.keys(regClaims).length>0||localMapTs>0)return;
-  try{
-    const r=await fetch(SB_URL+'/rest/v1/countries?id=eq.'+POL_ID+'&select=id,desc,created_at',{headers:hdr});
-    if(!r.ok)return;
-    const rows=await r.json();
-    if(rows[0]?.desc&&Object.keys(regClaims).length===0){
-      const parsed=JSON.parse(rows[0].desc);
-      unpackMapState(parsed);
-      try{localStorage.setItem('wiki_real_regions_v8',rows[0].desc);}catch(e){}
-      saveMapDB(getMapPack());
-      if(cachedRegions.length){
-        rebuildMapCache();
-        document.getElementById('mapStatus').innerText='Регионов: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
-        if(document.getElementById('mapView').style.display==='flex')requestRender(true);
-      }
-    }
-  }catch(e){}
-}
 async function seedAllRealCountries(){
   if(prompt('Пароль админа (1234):')!==PASS)return alert('Неверный пароль!');
   const btn=document.getElementById('seedWorldBtn');
@@ -764,10 +745,15 @@ async function loadSeed(){
   try{
     const r=await fetch('seed.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;
     const d=await r.json(),list=(Array.isArray(d)?d:(d.countries||[])).filter(x=>x&&!x.id.startsWith('__'));
-    if(d&&d._map&&d._map._claims&&Object.keys(regClaims).length===0){
-      unpackMapState(d._map);
-      try{localStorage.setItem('wiki_real_regions_v8',JSON.stringify(d._map));}catch(e){}
-      saveMapDB(getMapPack());
+    if(d&&d._map&&d._map._claims){
+      const seedTs=Number(d._map._ts||0);
+      const seedCnt=Object.keys(d._map._claims).length;
+      const locCnt=Object.keys(regClaims).length;
+      if(seedTs>localMapTs||(locCnt===0&&seedCnt>0)||(seedCnt>locCnt+50)){
+        unpackMapState(d._map);
+        try{localStorage.setItem('wiki_real_regions_v8',JSON.stringify(d._map));}catch(e){}
+        saveMapDB(getMapPack());
+      }
     }
     if(!list.length)return;
     const map=new Map();countries.forEach(c=>map.set(c.id,c));
@@ -784,7 +770,11 @@ async function loadSeed(){
     countries=Array.from(map.values());
     await saveDB(countries);if(!activeId&&countries.length)activeId=countries[0].id;
     renderAll();if(activeId&&!isEd)renderArticle(activeId);
-    if(cachedRegions.length){rebuildMapCache();requestRender(true);}
+    if(cachedRegions.length){
+      rebuildMapCache();
+      document.getElementById('mapStatus').innerText='Регионов: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
+      requestRender(true);
+    }
   }catch(e){}
 }
 async function syncAll(man=false){
@@ -792,7 +782,6 @@ async function syncAll(man=false){
   const b=document.getElementById('connBadge');
   if(man){b.innerText='● Синхр...';b.style.color='#fcd34d';}
   try{
-    await fetchMapCloud();
     const cols='id,name,motto,capital,gov,pop,currency,lang,founded,desc,author,likes,created_at';
     const [rCountries,rCfg]=await Promise.all([
       fetch(SB_URL+'/rest/v1/countries?id=not.like.__*&select='+cols+'&order=created_at.asc&limit=5000',{headers:hdr}),
@@ -971,6 +960,7 @@ async function delCountry(id){
   fetch(SB_URL+'/rest/v1/countries?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:hdr}).catch(()=>{});
 }
 function exportWiki(){
+  localMapTs=Date.now();
   const payload={countries,_map:getMapPack()};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'}));a.download='seed.json';a.click();
 }
@@ -996,7 +986,7 @@ function importWiki(e){
   };
   rd.readAsText(f);
 }
-(async()=>{await loadDB();await loadSeed();fetchMapCloud();syncAll();pingOnline();setInterval(syncAll,20000);setInterval(pingOnline,12000);})();
+(async()=>{await loadDB();await loadSeed();syncAll();pingOnline();setInterval(syncAll,20000);setInterval(pingOnline,12000);})();
 </script>
 </body>
 </html>
