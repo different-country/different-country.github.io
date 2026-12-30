@@ -312,16 +312,12 @@ function autoClaimFromText(){
 function buildRegionPath(g){
   const p2d=new Path2D(),rings=[];
   let minX=9999,maxX=-9999,minY=9999,maxY=-9999;
-  const minStep=IS_MOB?0.07:0.015;
   const ps=g.type==='Polygon'?[g.coordinates]:g.coordinates;
   ps.forEach(p=>p.forEach(r=>{
     const ring=[];
-    let lx=-9999,ly=-9999;
     for(let i=0;i<r.length;i++){
       const lon=r[i][0],lat=r[i][1];
       const x=+(((lon+180)/360)*1000).toFixed(2),y=+(((90-lat)/180)*500).toFixed(2);
-      if(i>0&&i<r.length-1&&Math.abs(x-lx)<minStep&&Math.abs(y-ly)<minStep)continue;
-      lx=x;ly=y;
       ring.length===0?p2d.moveTo(x,y):p2d.lineTo(x,y);
       if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
       ring.push([x,y]);
@@ -403,7 +399,7 @@ function rebuildMapCache(){
   }
   Object.values(grpMap).forEach(g=>{
     const edgeCount=new Map(),edgePts=new Map();
-    const fmt=n=>Math.round(n*25);
+    const fmt=n=>Math.round(n*100);
     g.rings.forEach(ring=>{
       for(let i=0;i<ring.length-1;i++){
         const a=ring[i],b=ring[i+1];
@@ -418,6 +414,7 @@ function rebuildMapCache(){
     edgeCount.forEach((cnt,ek)=>{
       if(cnt===1){
         const [a,b]=edgePts.get(ek);
+        if(Math.hypot(a[0]-b[0],a[1]-b[1])<0.08)return;
         if(g.isCustom||g.isPup){outP.moveTo(a[0],a[1]);outP.lineTo(b[0],b[1]);}
         else{realOut.moveTo(a[0],a[1]);realOut.lineTo(b[0],b[1]);}
       }
