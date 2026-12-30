@@ -746,12 +746,14 @@ async function loadSeed(){
     const r=await fetch('seed.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;
     const d=await r.json(),list=(Array.isArray(d)?d:(d.countries||[])).filter(x=>x&&!x.id.startsWith('__'));
     if(d&&d._map&&d._map._claims){
-      const seedTs=Number(d._map._ts||0);
-      const seedCnt=Object.keys(d._map._claims).length;
-      const locCnt=Object.keys(regClaims).length;
-      if(seedTs>localMapTs||(locCnt===0&&seedCnt>0)||(seedCnt>locCnt+50)){
+      const seedTs=String(d._map._ts||Object.keys(d._map._claims).length);
+      const appliedTs=localStorage.getItem('wiki_applied_seed_ts')||'';
+      if(seedTs!==appliedTs||Object.keys(regClaims).length===0){
         unpackMapState(d._map);
-        try{localStorage.setItem('wiki_real_regions_v8',JSON.stringify(d._map));}catch(e){}
+        try{
+          localStorage.setItem('wiki_real_regions_v8',JSON.stringify(d._map));
+          localStorage.setItem('wiki_applied_seed_ts',seedTs);
+        }catch(e){}
         saveMapDB(getMapPack());
       }
     }
@@ -961,6 +963,7 @@ async function delCountry(id){
 }
 function exportWiki(){
   localMapTs=Date.now();
+  try{localStorage.setItem('wiki_applied_seed_ts',String(localMapTs));}catch(e){}
   const payload={countries,_map:getMapPack()};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'}));a.download='seed.json';a.click();
 }
