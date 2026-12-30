@@ -159,11 +159,15 @@ function toggleMobileMenu(open){
   document.getElementById('sidebar').classList.toggle('open',open);
   document.getElementById('sideBackdrop').classList.toggle('open',open);
 }
+function getMapPack(){
+  return{_claims:regClaims,_caps:capitals,_puppets:puppets,_rpup:realPuppets,_ts:localMapTs};
+}
 function saveMapState(){
   localMapTs=Date.now();
-  const pack={_claims:regClaims,_caps:capitals,_puppets:puppets,_rpup:realPuppets,_ts:localMapTs};
+  const pack=getMapPack();
   const str=JSON.stringify(pack);
-  localStorage.setItem('wiki_real_regions_v8',str);
+  try{localStorage.setItem('wiki_real_regions_v8',str);}catch(e){}
+  saveMapDB(pack);
   enqUp([{id:POL_ID,name:'__REGIONS__',desc:str,created_at:localMapTs}]);
 }
 function unpackMapState(obj){
@@ -171,18 +175,17 @@ function unpackMapState(obj){
   if(obj._claims){regClaims=obj._claims||{};capitals=obj._caps||{};puppets=obj._puppets||{};realPuppets=obj._rpup||{};if(obj._ts)localMapTs=Number(obj._ts);}
   else{regClaims=obj;}
 }
-async function fetchMapCloud(force=false){
-  if(upQ.some(x=>x.id===POL_ID))return;
+async function fetchMapCloud(){
+  if(Object.keys(regClaims).length>0||localMapTs>0)return;
   try{
     const r=await fetch(SB_URL+'/rest/v1/countries?id=eq.'+POL_ID+'&select=id,desc,created_at',{headers:hdr});
     if(!r.ok)return;
     const rows=await r.json();
-    if(rows[0]?.desc){
+    if(rows[0]?.desc&&Object.keys(regClaims).length===0){
       const parsed=JSON.parse(rows[0].desc);
-      const cloudTs=Number(parsed._ts||rows[0].created_at||0);
-      if(!force&&localMapTs>0&&cloudTs>0&&cloudTs<localMapTs)return;
       unpackMapState(parsed);
-      localStorage.setItem('wiki_real_regions_v8',rows[0].desc);
+      try{localStorage.setItem('wiki_real_regions_v8',rows[0].desc);}catch(e){}
+      saveMapDB(getMapPack());
       if(cachedRegions.length){
         rebuildMapCache();
         document.getElementById('mapStatus').innerText='Регионов: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
@@ -744,18 +747,28 @@ async function pingOnline(){
 }
 function openDB(){return new Promise(res=>{const q=indexedDB.open('FastWorldWikiDB',1);q.onupgradeneeded=()=>q.result.createObjectStore('store');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);});}
 async function saveDB(l){const db=await openDB();if(db)db.transaction('store','readwrite').objectStore('store').put(l,'countries_list');}
+async function saveMapDB(pack){const db=await openDB();if(db)db.transaction('store','readwrite').objectStore('store').put(pack,'map_pack');}
 async function loadDB(){
   const db=await openDB();if(!db)return;
   return new Promise(res=>{
-    const q=db.transaction('store','readonly').objectStore('store').get('countries_list');
-    q.onsuccess=()=>{if(Array.isArray(q.result)&&q.result.length){countries=q.result.filter(x=>x&&!x.id.startsWith('__'));activeId=countries[0].id;renderAll();openCountry(activeId);}res();};
-    q.onerror=()=>res();
+    const tx=db.transaction('store','readonly').objectStore('store');
+    const q1=tx.get('countries_list'),q2=tx.get('map_pack');
+    let done=0;const chk=()=>{if(++done===2)res();};
+    q1.onsuccess=()=>{if(Array.isArray(q1.result)&&q1.result.length){countries=q1.result.filter(x=>x&&!x.id.startsWith('__'));activeId=countries[0].id;renderAll();openCountry(activeId);}chk();};
+    q1.onerror=chk;
+    q2.onsuccess=()=>{if(q2.result&&q2.result._claims){const ts=Number(q2.result._ts||0);if(ts>=localMapTs){unpackMapState(q2.result);}}chk();};
+    q2.onerror=chk;
   });
 }
 async function loadSeed(){
   try{
     const r=await fetch('seed.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;
     const d=await r.json(),list=(Array.isArray(d)?d:(d.countries||[])).filter(x=>x&&!x.id.startsWith('__'));
+    if(d&&d._map&&d._map._claims&&Object.keys(regClaims).length===0){
+      unpackMapState(d._map);
+      try{localStorage.setItem('wiki_real_regions_v8',JSON.stringify(d._map));}catch(e){}
+      saveMapDB(getMapPack());
+    }
     if(!list.length)return;
     const map=new Map();countries.forEach(c=>map.set(c.id,c));
     list.forEach(s=>{
@@ -779,7 +792,7 @@ async function syncAll(man=false){
   const b=document.getElementById('connBadge');
   if(man){b.innerText='● Синхр...';b.style.color='#fcd34d';}
   try{
-    await fetchMapCloud(man);
+    await fetchMapCloud();
     const cols='id,name,motto,capital,gov,pop,currency,lang,founded,desc,author,likes,created_at';
     const [rCountries,rCfg]=await Promise.all([
       fetch(SB_URL+'/rest/v1/countries?id=not.like.__*&select='+cols+'&order=created_at.asc&limit=5000',{headers:hdr}),
@@ -957,13 +970,17 @@ async function delCountry(id){
   activeId=countries[0]?.id||null;renderAll();if(activeId)renderArticle(activeId);
   fetch(SB_URL+'/rest/v1/countries?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:hdr}).catch(()=>{});
 }
-function exportWiki(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(countries)],{type:'application/json'}));a.download='seed.json';a.click();}
+function exportWiki(){
+  const payload={countries,_map:getMapPack()};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'}));a.download='seed.json';a.click();
+}
 function importWiki(e){
   const f=e.target.files[0];if(!f)return;
   const rd=new FileReader();
   rd.onload=async ev=>{
     try{
       const p=JSON.parse(ev.target.result),arr=Array.isArray(p)?p:(p.countries||[]);
+      if(p&&p._map&&p._map._claims){unpackMapState(p._map);saveMapState();}
       const rows=arr.filter(x=>x?.name&&!x.id.startsWith('__')).map((x,i)=>({
         id:String(x.id||Date.now()+i),name:String(x.name),author:x.author||'',
         motto:x.motto||'',capital:x.capital||'',gov:x.gov||'',pop:x.pop||'',
@@ -973,12 +990,13 @@ function importWiki(e){
       rows.forEach(r=>{const i=countries.findIndex(x=>x.id===r.id);i>=0?countries[i]=r:countries.push(r);});
       await saveDB(countries);if(!activeId&&countries.length)activeId=countries[0].id;
       renderAll();if(activeId)renderArticle(activeId);
+      if(cachedRegions.length){rebuildMapCache();requestRender(true);}
       if(confirm('Загружено '+rows.length+' стран! Отправить в базу?'))enqUp(rows);
     }catch(err){alert('Ошибка');}
   };
   rd.readAsText(f);
 }
-(async()=>{await loadDB();await loadSeed();fetchMapCloud(true);syncAll();pingOnline();setInterval(syncAll,20000);setInterval(pingOnline,12000);})();
+(async()=>{await loadDB();await loadSeed();fetchMapCloud();syncAll();pingOnline();setInterval(syncAll,20000);setInterval(pingOnline,12000);})();
 </script>
 </body>
 </html>
