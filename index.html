@@ -13,7 +13,7 @@
   @keyframes popIn{0%{opacity:0;transform:scale(.94)}100%{opacity:1;transform:scale(1)}}
   @keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.4)}50%{box-shadow:0 0 10px 2px rgba(52,211,153,.2)}}
   .sidebar{width:320px;background:rgba(18,22,31,.98);border-right:1px solid var(--ln);display:flex;flex-direction:column;padding:12px;gap:8px;flex-shrink:0;box-shadow:4px 0 28px rgba(0,0,0,.55);z-index:45;transition:transform .28s cubic-bezier(.22,1,.36,1)}
-  .side-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:40;backdrop-filter:blur(4px)}
+  .side-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:40}
   .mob-close-btn{display:none;padding:6px 10px;border-radius:8px;border:1px solid var(--ln);background:rgba(43,48,59,.9);color:#fff;font-weight:800;font-size:13px;cursor:pointer}
   .logo{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--ln);gap:6px}
   .logo-title{font-size:16.5px;font-weight:900;background:linear-gradient(90deg,#fde68a,#f59e0b,#fef3c7);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
@@ -47,7 +47,7 @@
   .bottom-tools{display:flex;flex-direction:column;gap:5px;padding-top:7px;border-top:1px solid var(--ln)}
   .bottom-row{display:flex;gap:5px}.bottom-row button{flex:1;font-size:11.5px;padding:6px}.storage-bar{font-size:11px;color:var(--mut);text-align:center}
   .main-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
-  .top-tabs{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 16px;background:rgba(14,17,25,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--ln);flex-shrink:0}
+  .top-tabs{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 16px;background:rgba(14,17,25,.95);border-bottom:1px solid var(--ln);flex-shrink:0}
   .top-tabs-left{display:flex;align-items:center;gap:8px}
   .mob-brand{display:none;font-weight:900;font-size:15px;background:linear-gradient(90deg,#fde68a,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
   .tab-btn{padding:8px 15px;border-radius:10px;border:1px solid var(--ln);background:rgba(36,41,52,.85);color:var(--txt);font-weight:700;font-size:13px;cursor:pointer}
@@ -108,7 +108,7 @@
   <div class="logo"><span class="logo-title">🌐 Country Wiki</span><div style="display:flex;gap:4px;align-items:center"><span class="online-pill" id="onlineUsersBadge">🟢 1</span><span class="live-badge" id="connBadge">⚡ CDN</span><button class="mob-close-btn" onclick="toggleMobileMenu(false)">✕</button></div></div>
   <div id="fotwContainer"></div><div class="authors-box" id="authorsBox"></div>
   <div class="search-row"><input class="search-box" id="searchInput" placeholder="🔍 Поиск..." oninput="renderSidebar()"><button class="dice-btn" onclick="openRandom()">🎲</button></div>
-  <button class="btn btn-primary" onclick="openEditor()">+ Добавить свою страну</button>
+  <div style="display:flex;gap:6px"><button class="btn btn-primary" style="flex:1" onclick="openEditor()">+ Своя страна</button><button class="btn btn-green" id="seedWorldBtn" onclick="seedAllRealCountries()">🌍 Все страны</button></div>
   <div class="country-list" id="countryList"></div>
   <div class="bottom-tools">
     <div class="storage-bar" id="storageBar">Загрузка...</div>
@@ -143,6 +143,7 @@ const RAW_GH=C([104,116,116,112,115,58,47,47,114,97,119,46,103,105,116,104,117,9
 const CDN_10M=RAW_GH+'martynafford/natural-earth-geojson/master/10m/cultural/ne_10m_admin_1_states_provinces.json';
 const CDN_50M=RAW_GH+'martynafford/natural-earth-geojson/master/50m/cultural/ne_50m_admin_1_states_provinces.json';
 const CDN_WLD=RAW_GH+'johan/world.geo.json/master/countries.geo.json';
+const REST_WLD=C([104,116,116,112,115,58,47,47,114,101,115,116,99,111,117,110,116,114,105,101,115,46,99,111,109,47,118,51,46,49,47,97,108,108,63,102,105,108,101,100,115,61,99,99,97,51,44,110,97,109,101,44,116,114,97,110,115,108,97,116,105,111,110,115,44,99,97,112,105,116,97,108,44,112,111,112,117,108,97,116,105,111,110,44,102,108,97,103,115,44,114,101,103,105,111,110]).replace('fileds','fields');
 const PASS='1234',FOTW_ID='__flag_of_the_week__',PRES_ID='__online_presence__',POL_ID='__real_regions_v8__';
 const SID=localStorage.getItem('wiki_sid')||('u_'+Math.random().toString(36).slice(2,9));localStorage.setItem('wiki_sid',SID);
 const IS_MOB=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||window.innerWidth<850;
@@ -184,6 +185,50 @@ async function fetchMapCloud(){
       }
     }
   }catch(e){}
+}
+async function seedAllRealCountries(){
+  if(prompt('Пароль админа (1234):')!==PASS)return alert('Неверный пароль!');
+  const btn=document.getElementById('seedWorldBtn');
+  btn.disabled=true;btn.innerText='⏳ Гружу...';
+  try{
+    if(!cachedRegions.length){switchTab('map');await initMap();}
+    const r=await fetch(REST_WLD);
+    if(!r.ok)throw new Error('Ошибка сети');
+    const list=await r.json();
+    const addedRows=[],a3ToId={};
+    list.forEach((w,idx)=>{
+      const a3=(w.cca3||'').toUpperCase();
+      if(!a3||a3==='ATA')return;
+      const ruName=w.translations?.rus?.common||w.name?.common||a3;
+      const official=w.translations?.rus?.official||w.name?.official||ruName;
+      const cap=Array.isArray(w.capital)?w.capital.join(', '):(w.capital||'');
+      const pop=w.population?Number(w.population).toLocaleString('ru-RU')+' чел.':'';
+      const flagUrl=w.flags?.png||w.flags?.svg||'';
+      const ex=countries.find(c=>c.id==='real_'+a3||(c.name||'').toLowerCase().trim()===ruName.toLowerCase().trim());
+      if(ex){a3ToId[a3]=ex.id;return;}
+      const id='real_'+a3;
+      const row={
+        id,name:ruName,author:'Мир (ООН)',flag:flagUrl,
+        motto:official!==ruName?official:'',capital:cap,
+        gov:'Государство ('+(w.region||'Мир')+')',pop,
+        currency:'',lang:'',founded:'',
+        desc:'Официальное название: '+official+'.\nРегион: '+(w.region||'Мир')+'.'+(cap?'\nСтолица: '+cap+'.':'')+(pop?'\nНаселение: '+pop+'.':''),
+        likes:0,created_at:Date.now()+idx
+      };
+      countries.push(row);addedRows.push(row);a3ToId[a3]=id;
+    });
+    let painted=0;
+    cachedRegions.forEach(it=>{
+      if(!regClaims[it.rid]&&a3ToId[it.a3]){regClaims[it.rid]=a3ToId[it.a3];painted++;}
+    });
+    await saveDB(countries);saveMapState();renderAll();
+    if(cachedRegions.length){rebuildMapCache();requestRender();}
+    document.getElementById('mapStatus').innerText='🌍 Стран: '+countries.length+' • Захвачено: '+Object.keys(regClaims).length;
+    if(addedRows.length&&confirm('Добавлено '+addedRows.length+' стран мира и закрашено '+painted+' регионов! Отправить в общую базу для друга?')){
+      enqUp(addedRows);
+    }
+  }catch(e){alert('Не удалось скачать список стран: '+e.message);}
+  btn.disabled=false;btn.innerText='🌍 Все страны';
 }
 function noFlag(){const c=document.createElement('canvas');c.width=160;c.height=100;const x=c.getContext('2d');x.fillStyle='#2b303b';x.fillRect(0,0,160,100);x.fillStyle='#9ca3af';x.font='bold 13px sans-serif';x.textAlign='center';x.fillText('НЕТ ФЛАГА',80,54);return c.toDataURL();}
 function switchTab(t){
@@ -246,15 +291,21 @@ function autoClaimFromText(){
   const cid=document.getElementById('mapSel').value;
   if(!cid)return alert('Сначала выбери державу в списке!');
   const c=countries.find(x=>x.id===cid);if(!c)return;
-  const RU_EN={'россия':'russia','рф':'russia','москва':'moscow','питер':'petersburg','петербург':'petersburg','калининград':'kaliningrad','крым':'crimea','сибирь':'siberia','беларусь':'belarus','белоруссия':'belarus','минск':'minsk','украина':'ukraine','киев':'kyiv','босния':'bosnia','сараево':'sarajevo','сербия':'serbia','белград':'belgrade','хорватия':'croatia','загреб':'zagreb','черногория':'montenegro','албания':'albania','македония':'macedonia','словения':'slovenia','польша':'poland','варшава':'warsaw','германия':'germany','берлин':'berlin','франция':'france','париж':'paris','италия':'italy','рим':'rome','испания':'spain','мадрид':'madrid','британия':'united kingdom','англия':'england','лондон':'london','швеция':'sweden','норвегия':'norway','финляндия':'finland','литва':'lithuania','латвия':'latvia','эстония':'estonia','казахстан':'kazakhstan','турция':'turkey','стамбул':'istanbul','анкара':'ankara','китай':'china','пекин':'beijing','япония':'japan','токио':'tokyo','корея':'korea','индия':'india','иран':'iran','ирак':'iraq','сирия':'syria','египет':'egypt','сша':'united states','америка':'united states','канада':'canada','бразилия':'brazil','аргентина':'argentina','мексика':'mexico','австралия':'australia','гана':'ghana'};
-  let raw=((c.name||'')+' '+(c.capital||'')+' '+(c.desc||'')).toLowerCase();
-  Object.entries(RU_EN).forEach(([ru,en])=>{if(raw.includes(ru))raw+=' '+en;});
-  const tokens=Array.from(new Set(raw.replace(/[^a-zа-яё0-9\s-]/gi,' ').split(/\s+/).filter(w=>w.length>=4)));
+  const STOP=new Set(['republic','state','states','united','north','south','east','west','central','northern','southern','eastern','western','region','province','district','island','islands','kingdom','empire','union','federation','democratic','people','saint','new','grand','great','upper','lower','inner','outer','middle','республика','государство','империя','союз','федерация','область','край','округ','район','север','юг','восток','запад','центр','новый','новая','новое','великий','великая','остров','острова','город','столица','страна','мира','земля','земли']);
+  const RU_EN={'россия':'russia','рф':'russia','москва':'moscow','питер':'petersburg','петербург':'petersburg','калининград':'kaliningrad','крым':'crimea','сибирь':'siberia','беларусь':'belarus','белоруссия':'belarus','минск':'minsk','украина':'ukraine','киев':'kyiv','ирландия':'ireland','дублин':'dublin','шотландия':'scotland','уэльс':'wales','британия':'united kingdom','великобритания':'united kingdom','англия':'england','лондон':'london','босния':'bosnia','сараево':'sarajevo','сербия':'serbia','белград':'belgrade','хорватия':'croatia','загреб':'zagreb','черногория':'montenegro','албания':'albania','македония':'macedonia','словения':'slovenia','польша':'poland','варшава':'warsaw','германия':'germany','берлин':'berlin','франция':'france','париж':'paris','италия':'italy','рим':'rome','испания':'spain','мадрид':'madrid','португалия':'portugal','лиссабон':'lisbon','нидерланды':'netherlands','голландия':'netherlands','амстердам':'amsterdam','бельгия':'belgium','брюссель':'brussels','швейцария':'switzerland','австрия':'austria','вена':'vienna','чехия':'czechia','прага':'prague','словакия':'slovakia','венгрия':'hungary','румыния':'romania','болгария':'bulgaria','греция':'greece','афины':'athens','швеция':'sweden','стокгольм':'stockholm','норвегия':'norway','осло':'oslo','финляндия':'finland','хельсинки':'helsinki','дания':'denmark','исландия':'iceland','литва':'lithuania','латвия':'latvia','эстония':'estonia','казахстан':'kazakhstan','узбекистан':'uzbekistan','грузия':'georgia','армения':'armenia','азербайджан':'azerbaijan','турция':'turkey','стамбул':'istanbul','анкара':'ankara','китай':'china','пекин':'beijing','япония':'japan','токио':'tokyo','корея':'korea','индия':'india','иран':'iran','ирак':'iraq','сирия':'syria','египет':'egypt','сша':'united states','америка':'united states','канада':'canada','бразилия':'brazil','аргентина':'argentina','мексика':'mexico','австралия':'australia','новая зеландия':'new zealand','гана':'ghana'};
+  const raw=((c.name||'')+' '+(c.capital||'')+' '+(c.desc||'')).toLowerCase();
+  const extra=[];
+  Object.entries(RU_EN).forEach(([ru,en])=>{if(new RegExp('(^|[^а-яёa-z])'+ru+'([^а-яёa-z]|$)','i').test(raw))extra.push(en);});
+  const phrases=Array.from(new Set([...extra,...raw.replace(/[^a-zа-яё0-9\s-]/gi,' ').split(/\s+/).filter(w=>w.length>=4&&!STOP.has(w))]));
+  const hasWord=(txt,ph)=>{
+    if(!txt||!ph)return false;
+    const t=' '+txt.toLowerCase().replace(/[^a-zа-яё0-9\s-]/gi,' ')+' ';
+    return t.includes(' '+ph+' ');
+  };
   const countryHits=new Set(),regHits=[];
   cachedRegions.forEach(it=>{
-    const rn=(it.rname||'').toLowerCase(),cn=(it.cname||'').toLowerCase();
-    if(cn&&tokens.some(t=>cn===t||cn.includes(' '+t)||cn.startsWith(t+' ')))countryHits.add(it.a3);
-    if(rn&&tokens.some(t=>rn===t||rn.includes(t)))regHits.push(it.rid);
+    if(it.cname&&phrases.some(p=>hasWord(it.cname,p)))countryHits.add(it.a3);
+    if(it.rname&&phrases.some(p=>hasWord(it.rname,p)))regHits.push(it.rid);
   });
   let added=0;
   if(regHits.length){
@@ -262,7 +313,7 @@ function autoClaimFromText(){
   }else if(countryHits.size){
     cachedRegions.forEach(it=>{if(countryHits.has(it.a3)&&(!regClaims[it.rid]||regClaims[it.rid]===cid)){regClaims[it.rid]=cid;added++;}});
   }
-  if(!added)return alert('В тексте статьи «'+c.name+'» не найдено названий стран, областей или столиц. Допиши их в описание или столицу!');
+  if(!added)return alert('В тексте статьи «'+c.name+'» не найдено точных названий стран, областей или столиц. Допиши их в описание или столицу!');
   saveMapState();
   document.getElementById('mapStatus').innerText='✨ Авто-залито регионов для «'+c.name+'»: '+added;
   rebuildMapCache();requestRender();
@@ -312,22 +363,36 @@ function mergeGeoData(world,adm1){
   rebuildMapCache();requestRender();
 }
 const flagImgs={};
+let bakeTimer=null;
+function scheduleBake(){
+  if(bakeTimer)return;
+  bakeTimer=setTimeout(()=>{bakeTimer=null;bakeWorldCanvas();requestRender();},90);
+}
 function getFlagImg(c){
   if(!c)return null;
   const src=(c.flag&&(c.flag.startsWith('data:')||c.flag.startsWith('http')))?c.flag:'';
   if(!src)return null;
   if(flagImgs[c.id]?.src===src)return flagImgs[c.id].el;
   const img=new Image();img.crossOrigin='anonymous';
-  img.onload=()=>{flagImgs[c.id]={src,el:img};requestRender();};
+  img.onload=()=>{
+    const cv=document.createElement('canvas');
+    cv.width=IS_MOB?160:240;cv.height=IS_MOB?100:150;
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    flagImgs[c.id]={src,el:cv};
+    scheduleBake();
+  };
+  img.onerror=()=>{flagImgs[c.id]={src,el:null};};
   img.src=src;flagImgs[c.id]={src,el:null};
   return null;
 }
-let mapCache={groups:[],freePath:null,unclaimedPath:null,bgCanvas:null};
-function rebuildBgLayer(){
-  const bg=document.createElement('canvas');
-  bg.width=IS_MOB?2000:3000;bg.height=IS_MOB?1000:1500;
+let mapCache={groups:[],freePath:null,unclaimedPath:null,bakedCanvas:null};
+function bakeWorldCanvas(){
+  const mul=IS_MOB?2.2:3;
+  const bg=mapCache.bakedCanvas||document.createElement('canvas');
+  bg.width=Math.round(1000*mul);bg.height=Math.round(500*mul);
   const bctx=bg.getContext('2d');
-  bctx.scale(IS_MOB?2:3,IS_MOB?2:3);
+  bctx.save();
+  bctx.scale(mul,mul);
   if(mapCache.freePath){
     bctx.fillStyle='#263246';
     bctx.fill(mapCache.freePath);
@@ -343,7 +408,36 @@ function rebuildBgLayer(){
     bctx.stroke(worldOutlinePath);
     bctx.restore();
   }
-  mapCache.bgCanvas=bg;
+  for(let i=0;i<mapCache.groups.length;i++){
+    const g=mapCache.groups[i],img=getFlagImg(g.holder);
+    bctx.save();
+    bctx.clip(g.p2d);
+    if(img){
+      const bw=Math.max(1,g.maxX-g.minX),bh=Math.max(1,g.maxY-g.minY);
+      const ir=img.width/img.height,br=bw/bh;
+      let dw=bw,dh=bh,dx=g.minX,dy=g.minY;
+      if(ir>br){dw=bh*ir;dx=g.minX-(dw-bw)/2;}
+      else{dh=bw/ir;dy=g.minY-(dh-bh)/2;}
+      bctx.drawImage(img,dx,dy,dw,dh);
+    }else{
+      bctx.fillStyle='#334155';
+      bctx.fill(g.p2d);
+    }
+    bctx.restore();
+    bctx.save();
+    bctx.lineJoin='round';bctx.lineCap='round';
+    if(g.isPup){
+      bctx.strokeStyle='#050811';bctx.lineWidth=0.75;bctx.stroke(g.outerBorder);
+      bctx.setLineDash([1.1,0.8]);
+      bctx.strokeStyle='#fbbf24';bctx.lineWidth=0.42;bctx.stroke(g.outerBorder);
+    }else{
+      bctx.strokeStyle='#050811';bctx.lineWidth=0.85;bctx.stroke(g.outerBorder);
+      bctx.strokeStyle='#f8fafc';bctx.lineWidth=0.36;bctx.stroke(g.outerBorder);
+    }
+    bctx.restore();
+  }
+  bctx.restore();
+  mapCache.bakedCanvas=bg;
 }
 function rebuildMapCache(){
   if(!cachedRegions.length)return;
@@ -392,7 +486,7 @@ function rebuildMapCache(){
   mapCache.groups=Object.values(grpMap);
   mapCache.freePath=freeP;
   mapCache.unclaimedPath=unclP;
-  rebuildBgLayer();
+  bakeWorldCanvas();
 }
 let renderQueued=false;
 function requestRender(){
@@ -418,41 +512,13 @@ function renderCanvas(){
   const offX=(cw-vb.w*sc)/2-vb.x*sc,offY=(ch-vb.h*sc)/2-vb.y*sc;
   ctx.translate(offX,offY);
   ctx.scale(sc,sc);
-  if(mapCache.bgCanvas){
-    ctx.drawImage(mapCache.bgCanvas,0,0,1000,500);
+  if(mapCache.bakedCanvas){
+    ctx.drawImage(mapCache.bakedCanvas,0,0,1000,500);
   }
   const px=1/sc;
-  for(let i=0;i<mapCache.groups.length;i++){
-    const g=mapCache.groups[i],img=getFlagImg(g.holder);
-    ctx.save();
-    ctx.clip(g.p2d);
-    if(img&&img.complete&&img.naturalWidth>0){
-      const bw=Math.max(1,g.maxX-g.minX),bh=Math.max(1,g.maxY-g.minY);
-      const ir=img.naturalWidth/img.naturalHeight,br=bw/bh;
-      let dw=bw,dh=bh,dx=g.minX,dy=g.minY;
-      if(ir>br){dw=bh*ir;dx=g.minX-(dw-bw)/2;}
-      else{dh=bw/ir;dy=g.minY-(dh-bh)/2;}
-      ctx.drawImage(img,dx,dy,dw,dh);
-    }else{
-      ctx.fillStyle='#d97706';
-      ctx.fill(g.p2d);
-    }
-    ctx.restore();
-    ctx.save();
-    ctx.lineJoin='round';ctx.lineCap='round';
-    if(g.isPup){
-      ctx.strokeStyle='#050811';ctx.lineWidth=Math.max(0.45,2.4*px);ctx.stroke(g.outerBorder);
-      ctx.setLineDash([Math.max(0.6,4*px),Math.max(0.5,3*px)]);
-      ctx.strokeStyle='#fbbf24';ctx.lineWidth=Math.max(0.28,1.4*px);ctx.stroke(g.outerBorder);
-    }else{
-      ctx.strokeStyle='#050811';ctx.lineWidth=Math.max(0.55,2.8*px);ctx.stroke(g.outerBorder);
-      ctx.strokeStyle='#f8fafc';ctx.lineWidth=Math.max(0.24,1.25*px);ctx.stroke(g.outerBorder);
-    }
-    ctx.restore();
-  }
   if(hoverReg){
     ctx.save();
-    ctx.fillStyle='rgba(252,211,77,0.22)';
+    ctx.fillStyle='rgba(252,211,77,0.24)';
     ctx.fill(hoverReg.p2d);
     ctx.strokeStyle='#fcd34d';
     ctx.lineWidth=Math.max(0.3,1.5*px);
@@ -708,15 +774,15 @@ async function fetchFlags(){
   try{
     while(true){
       const m=countries.filter(c=>c._nf);if(!m.length)break;
-      const ids=m.slice(-3).map(c=>'"'+c.id+'"').join(',');
+      const ids=m.slice(-6).map(c=>'"'+c.id+'"').join(',');
       const r=await fetch(SB_URL+'/rest/v1/countries?id=in.('+encodeURIComponent(ids)+')&select=id,flag',{headers:hdr});
       if(!r.ok)break;
       const res=await r.json();
       res.forEach(f=>{const c=countries.find(x=>x.id===f.id);if(c){c.flag=f.flag||'';delete c._nf;}});
       await saveDB(countries);renderAll();
       if(!isEd&&res.some(x=>x.id===activeId))renderArticle(activeId);
-      if(document.getElementById('mapView').style.display==='flex')requestRender();
-      await new Promise(r=>setTimeout(r,150));
+      if(cachedRegions.length)scheduleBake();
+      await new Promise(r=>setTimeout(r,120));
     }
   }catch(e){}
   bgDl=false;
