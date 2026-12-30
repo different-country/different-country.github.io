@@ -312,15 +312,20 @@ function autoClaimFromText(){
 function buildRegionPath(g){
   const p2d=new Path2D(),rings=[];
   let minX=9999,maxX=-9999,minY=9999,maxY=-9999;
+  const minStep=IS_MOB?0.07:0.015;
   const ps=g.type==='Polygon'?[g.coordinates]:g.coordinates;
   ps.forEach(p=>p.forEach(r=>{
     const ring=[];
-    r.forEach(([lon,lat],i)=>{
+    let lx=-9999,ly=-9999;
+    for(let i=0;i<r.length;i++){
+      const lon=r[i][0],lat=r[i][1];
       const x=+(((lon+180)/360)*1000).toFixed(2),y=+(((90-lat)/180)*500).toFixed(2);
-      i===0?p2d.moveTo(x,y):p2d.lineTo(x,y);
+      if(i>0&&i<r.length-1&&Math.abs(x-lx)<minStep&&Math.abs(y-ly)<minStep)continue;
+      lx=x;ly=y;
+      ring.length===0?p2d.moveTo(x,y):p2d.lineTo(x,y);
       if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
       ring.push([x,y]);
-    });
+    }
     p2d.closePath();
     if(ring.length>2)rings.push(ring);
   }));
@@ -363,20 +368,20 @@ function getFlagImg(c){
   const img=new Image();img.crossOrigin='anonymous';
   img.onload=()=>{
     const cv=document.createElement('canvas');
-    cv.width=IS_MOB?180:280;cv.height=IS_MOB?112:175;
+    cv.width=IS_MOB?72:240;cv.height=IS_MOB?45:150;
     cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
     flagImgs[c.id]={src,el:cv};
-    if(!flagTimer)flagTimer=setTimeout(()=>{flagTimer=null;requestRender(true);},120);
+    if(!flagTimer)flagTimer=setTimeout(()=>{flagTimer=null;requestRender(true);},180);
   };
   img.onerror=()=>{flagImgs[c.id]={src,el:null};};
   img.src=src;flagImgs[c.id]={src,el:null};
   return null;
 }
-let mapCache={groups:[],freePath:null,unclaimedPath:null};
+let mapCache={groups:[],freePath:null,unclaimedPath:null,realBorderPath:null};
 function rebuildMapCache(){
   if(!cachedRegions.length)return;
   const cMap=Object.fromEntries(countries.map(c=>[c.id,c]));
-  const grpMap={},freeP=new Path2D(),unclP=new Path2D();
+  const grpMap={},freeP=new Path2D(),unclP=new Path2D(),realOut=new Path2D();
   for(let i=0;i<cachedRegions.length;i++){
     const it=cachedRegions[i],cid=regClaims[it.rid],own=cid?cMap[cid]:null;
     const rpOver=realPuppets[it.a3]?cMap[realPuppets[it.a3]]:null;
@@ -413,7 +418,8 @@ function rebuildMapCache(){
     edgeCount.forEach((cnt,ek)=>{
       if(cnt===1){
         const [a,b]=edgePts.get(ek);
-        outP.moveTo(a[0],a[1]);outP.lineTo(b[0],b[1]);
+        if(g.isCustom||g.isPup){outP.moveTo(a[0],a[1]);outP.lineTo(b[0],b[1]);}
+        else{realOut.moveTo(a[0],a[1]);realOut.lineTo(b[0],b[1]);}
       }
     });
     g.outerBorder=outP;
@@ -421,6 +427,7 @@ function rebuildMapCache(){
   mapCache.groups=Object.values(grpMap).sort((a,b)=>(a.isCustom===b.isCustom)?0:(a.isCustom?1:-1));
   mapCache.freePath=freeP;
   mapCache.unclaimedPath=unclP;
+  mapCache.realBorderPath=realOut;
 }
 let snapCv=document.createElement('canvas'),snapVb=null,snapDirty=true,settleTimer=null,renderQueued=false;
 function requestRender(forceHD=false){
@@ -431,7 +438,7 @@ function requestRender(forceHD=false){
 }
 function scheduleHDSettle(){
   clearTimeout(settleTimer);
-  settleTimer=setTimeout(()=>requestRender(true),25);
+  settleTimer=setTimeout(()=>requestRender(true),IS_MOB?90:35);
 }
 function renderVectorScene(ctx,cw,ch,dpr,v){
   ctx.save();
@@ -446,7 +453,7 @@ function renderVectorScene(ctx,cw,ch,dpr,v){
   if(mapCache.freePath){
     ctx.fillStyle='#263246';
     ctx.fill(mapCache.freePath);
-    if(sc>1.8){
+    if(sc>2.2){
       ctx.strokeStyle='#3f4c63';
       ctx.lineWidth=0.45*px;
       ctx.stroke(mapCache.freePath);
@@ -463,32 +470,42 @@ function renderVectorScene(ctx,cw,ch,dpr,v){
   for(let i=0;i<mapCache.groups.length;i++){
     const g=mapCache.groups[i];
     if(g.maxX<visMinX||g.minX>visMaxX||g.maxY<visMinY||g.minY>visMaxY)continue;
+    const bw=g.maxX-g.minX,bh=g.maxY-g.minY;
+    if(IS_MOB&&bw*sc<2&&bh*sc<2)continue;
     const img=getFlagImg(g.holder);
     ctx.save();
     ctx.clip(g.p2d);
     if(img){
-      const bw=Math.max(1,g.maxX-g.minX),bh=Math.max(1,g.maxY-g.minY);
-      const ir=img.width/img.height,br=bw/bh;
-      let dw=bw,dh=bh,dx=g.minX,dy=g.minY;
-      if(ir>br){dw=bh*ir;dx=g.minX-(dw-bw)/2;}
-      else{dh=bw/ir;dy=g.minY-(dh-bh)/2;}
+      const sbw=Math.max(1,bw),sbh=Math.max(1,bh);
+      const ir=img.width/img.height,br=sbw/sbh;
+      let dw=sbw,dh=sbh,dx=g.minX,dy=g.minY;
+      if(ir>br){dw=sbh*ir;dx=g.minX-(dw-sbw)/2;}
+      else{dh=sbw/ir;dy=g.minY-(dh-sbh)/2;}
       ctx.drawImage(img,dx,dy,dw,dh);
     }else{
       ctx.fillStyle=g.isCustom?'#d97706':'#334155';
       ctx.fill(g.p2d);
     }
     ctx.restore();
+  }
+  if(mapCache.realBorderPath){
+    ctx.strokeStyle='#0b101d';
+    ctx.lineWidth=Math.max(0.18,1.0*px);
+    ctx.stroke(mapCache.realBorderPath);
+  }
+  for(let i=0;i<mapCache.groups.length;i++){
+    const g=mapCache.groups[i];
+    if(!g.isCustom&&!g.isPup)continue;
+    if(g.maxX<visMinX||g.minX>visMaxX||g.maxY<visMinY||g.minY>visMaxY)continue;
     ctx.save();
     ctx.lineJoin='round';ctx.lineCap='round';
     if(g.isPup){
       ctx.strokeStyle='#050811';ctx.lineWidth=Math.max(0.35,2.2*px);ctx.stroke(g.outerBorder);
       ctx.setLineDash([Math.max(0.6,4*px),Math.max(0.5,3*px)]);
       ctx.strokeStyle='#fbbf24';ctx.lineWidth=Math.max(0.25,1.25*px);ctx.stroke(g.outerBorder);
-    }else if(g.isCustom){
+    }else{
       ctx.strokeStyle='#050811';ctx.lineWidth=Math.max(0.55,3.0*px);ctx.stroke(g.outerBorder);
       ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(0.28,1.4*px);ctx.stroke(g.outerBorder);
-    }else{
-      ctx.strokeStyle='#0b101d';ctx.lineWidth=Math.max(0.18,1.05*px);ctx.stroke(g.outerBorder);
     }
     ctx.restore();
   }
@@ -507,14 +524,14 @@ function renderCanvas(){
   const cv=document.getElementById('polCanvas');
   if(!cv||document.getElementById('mapView').style.display!=='flex')return;
   const stg=document.getElementById('mapStage');
-  const dpr=IS_MOB?Math.min(window.devicePixelRatio||1,1.35):Math.min(window.devicePixelRatio||1,1.8);
+  const dpr=IS_MOB?1:Math.min(window.devicePixelRatio||1,1.75);
   const cw=stg.clientWidth,ch=stg.clientHeight;
   if(!cw||!ch)return;
   const pw=Math.round(cw*dpr),ph=Math.round(ch*dpr);
   if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;snapDirty=true;}
   const ctx=cv.getContext('2d');
   const isMoving=!!(drag||pinchDist>0||animId);
-  const pad=2.0;
+  const pad=IS_MOB?1.15:1.85;
   const sw=Math.round(pw*pad),sh=Math.round(ph*pad);
   const outOfBounds=snapVb&&(vb.x<snapVb.x||vb.y<snapVb.y||(vb.x+vb.w)>(snapVb.x+snapVb.w)||(vb.y+vb.h)>(snapVb.y+snapVb.h));
   if((!isMoving&&snapDirty)||!snapVb||snapCv.width!==sw||snapCv.height!==sh||(!isMoving&&outOfBounds)){
