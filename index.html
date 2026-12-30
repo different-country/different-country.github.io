@@ -366,7 +366,7 @@ const flagImgs={};
 let bakeTimer=null;
 function scheduleBake(){
   if(bakeTimer)return;
-  bakeTimer=setTimeout(()=>{bakeTimer=null;bakeWorldCanvas();requestRender();},90);
+  bakeTimer=setTimeout(()=>{bakeTimer=null;bakeWorldCanvas();requestRender();},140);
 }
 function getFlagImg(c){
   if(!c)return null;
@@ -376,7 +376,7 @@ function getFlagImg(c){
   const img=new Image();img.crossOrigin='anonymous';
   img.onload=()=>{
     const cv=document.createElement('canvas');
-    cv.width=IS_MOB?160:240;cv.height=IS_MOB?100:150;
+    cv.width=IS_MOB?120:220;cv.height=IS_MOB?75:140;
     cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
     flagImgs[c.id]={src,el:cv};
     scheduleBake();
@@ -387,7 +387,7 @@ function getFlagImg(c){
 }
 let mapCache={groups:[],freePath:null,unclaimedPath:null,bakedCanvas:null};
 function bakeWorldCanvas(){
-  const mul=IS_MOB?2.2:3;
+  const mul=IS_MOB?1.4:2.8;
   const bg=mapCache.bakedCanvas||document.createElement('canvas');
   bg.width=Math.round(1000*mul);bg.height=Math.round(500*mul);
   const bctx=bg.getContext('2d');
@@ -498,7 +498,7 @@ function renderCanvas(){
   const cv=document.getElementById('polCanvas');
   if(!cv||document.getElementById('mapView').style.display!=='flex')return;
   const stg=document.getElementById('mapStage');
-  const dpr=Math.min(window.devicePixelRatio||1,1.25);
+  const dpr=IS_MOB?1:Math.min(window.devicePixelRatio||1,1.25);
   const cw=stg.clientWidth,ch=stg.clientHeight;
   if(!cw||!ch)return;
   if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){
@@ -508,6 +508,7 @@ function renderCanvas(){
   ctx.save();
   ctx.scale(dpr,dpr);
   ctx.clearRect(0,0,cw,ch);
+  ctx.imageSmoothingEnabled=!drag;
   const scaleX=cw/vb.w,scaleY=ch/vb.h,sc=Math.min(scaleX,scaleY);
   const offX=(cw-vb.w*sc)/2-vb.x*sc,offY=(ch-vb.h*sc)/2-vb.y*sc;
   ctx.translate(offX,offY);
@@ -516,7 +517,7 @@ function renderCanvas(){
     ctx.drawImage(mapCache.bakedCanvas,0,0,1000,500);
   }
   const px=1/sc;
-  if(hoverReg){
+  if(hoverReg&&!drag){
     ctx.save();
     ctx.fillStyle='rgba(252,211,77,0.24)';
     ctx.fill(hoverReg.p2d);
@@ -668,7 +669,7 @@ window.onmousemove=e=>{
 };
 stg.onmouseleave=()=>{tip.style.display='none';if(hoverReg){hoverReg=null;requestRender();}};
 stg.onclick=e=>{if(!wasDragged&&hoverReg)onRegClick(hoverReg.rid,hoverReg.lbl);};
-window.onmouseup=()=>{drag=null;};
+window.onmouseup=()=>{if(drag){drag=null;requestRender();}};
 let pinchDist=0;
 stg.addEventListener('touchstart',e=>{
   targetVb=null;animId=null;
@@ -704,9 +705,9 @@ stg.addEventListener('touchend',e=>{
   if(e.touches.length===0&&drag&&!wasDragged){
     const [mx,my]=screenToMap(drag.x,drag.y);
     const it=hitTest(mx,my);
-    if(it){hoverReg=it;updateHoverUI(it,drag.x,drag.y,false);requestRender();onRegClick(it.rid,it.lbl);}
+    if(it){hoverReg=it;updateHoverUI(it,drag.x,drag.y,false);onRegClick(it.rid,it.lbl);}
   }
-  drag=null;pinchDist=0;
+  drag=null;pinchDist=0;requestRender();
 });
 window.onresize=()=>{if(document.getElementById('mapView').style.display==='flex')requestRender();};
 async function pingOnline(){
@@ -746,18 +747,27 @@ async function syncAll(man=false){
   const b=document.getElementById('connBadge');
   if(man){b.innerText='● Синхр...';b.style.color='#fcd34d';}
   try{
-    await fetchMapCloud();
+    fetchMapCloud();
     const cols='id,name,motto,capital,gov,pop,currency,lang,founded,desc,author,likes,created_at';
-    const r=await fetch(SB_URL+'/rest/v1/countries?select='+cols+'&order=id.asc',{headers:hdr});
-    if(!r.ok)throw 0;
-    const rows=await r.json(),cfg=rows.find(x=>x.id===FOTW_ID);
-    if(cfg){manualFotw=cfg.motto||'';localStorage.setItem('wiki_fotw_id',manualFotw);}
+    const [rCountries,rCfg]=await Promise.all([
+      fetch(SB_URL+'/rest/v1/countries?id=not.like.__*&select='+cols+'&order=created_at.asc',{headers:hdr}),
+      fetch(SB_URL+'/rest/v1/countries?id=eq.'+FOTW_ID+'&select=id,motto',{headers:hdr})
+    ]);
+    if(!rCountries.ok)throw 0;
+    const rows=await rCountries.json();
+    if(rCfg.ok){const cf=await rCfg.json();if(cf[0]){manualFotw=cf[0].motto||'';localStorage.setItem('wiki_fotw_id',manualFotw);}}
     const map=new Map();countries.forEach(c=>map.set(c.id,c));
-    rows.filter(x=>!x.id.startsWith('__')).forEach(it=>{
+    rows.forEach(it=>{
       const ex=map.get(it.id);
-      if(ex){Object.assign(ex,it);if(!ex.flag)ex._nf=true;}else map.set(it.id,{...it,_nf:true});
+      if(ex){
+        const keepDesc=(it.desc&&it.desc.trim())?it.desc:(ex.desc||'');
+        Object.assign(ex,it,{desc:keepDesc});
+        if(!ex.flag)ex._nf=true;
+      }else{
+        map.set(it.id,{...it,_nf:true});
+      }
     });
-    countries=Array.from(map.values()).sort((a,b)=>Number(a.id)-Number(b.id));
+    countries=Array.from(map.values());
     await saveDB(countries);b.innerText='⚡ CDN';b.style.color='#38bdf8';
     if(!activeId&&countries.length)activeId=countries[0].id;
     renderAll();if(!isEd&&activeId)renderArticle(activeId);
@@ -831,7 +841,7 @@ async function openCountry(id){
   toggleMobileMenu(false);
   isEd=false;edId=null;activeId=id;renderSidebar();renderArticle(id);
   const c=countries.find(x=>x.id===id);
-  if(c&&c._nf){
+  if(c&&(c._nf||!c.desc)){
     try{
       const r=await fetch(SB_URL+'/rest/v1/countries?id=eq.'+encodeURIComponent(id)+'&select=*',{headers:hdr});
       if(r.ok){const rw=await r.json();if(rw[0]){Object.assign(c,rw[0]);delete c._nf;await saveDB(countries);renderAll();if(!isEd&&activeId===id)renderArticle(id);}}
