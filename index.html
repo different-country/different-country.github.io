@@ -148,8 +148,8 @@ const PASS='1234',FOTW_ID='__flag_of_the_week__',PRES_ID='__online_presence__',P
 const SID=localStorage.getItem('wiki_sid')||('u_'+Math.random().toString(36).slice(2,9));localStorage.setItem('wiki_sid',SID);
 const IS_MOB=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||window.innerWidth<850;
 let countries=[],rawMap=JSON.parse(localStorage.getItem('wiki_real_regions_v8')||'{}');
-let regClaims=rawMap._claims?rawMap._claims:rawMap,capitals=rawMap._caps||{},puppets=rawMap._puppets||{},realPuppets=rawMap._rpup||{};
-let manualFotw=localStorage.getItem('wiki_fotw_id')||'',savedNick=localStorage.getItem('wiki_nick')||'';
+let regClaims=rawMap._claims?rawMap._claims:rawMap,capitals=rawMap._caps||{},puppets=rawMap._puppets||{},realPuppets=rawMap._rpup||{},localMapTs=Number(rawMap._ts)||0;
+let manualFotw=localStorage.getItem('wiki_fotw_id')||'',savedNick=localStorage.getItem('wiki_nick')||'',selectedMapCid='';
 let liked=new Set(JSON.parse(localStorage.getItem('wiki_likes')||'[]')),activeId=null,isEd=false,edId=null,curFlag='',upImg=false,upQ=[],runQ=false,bgDl=false;
 let mapLoaded=false,cachedRegions=[],worldOutlinePath=null,paintMode=false,fillWholeCountry=false,capMode=false,realPupMode=false,vb={x:40,y:20,w:920,h:430},drag=null,wasDragged=false,hoverReg=null;
 const hdr={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
@@ -160,28 +160,33 @@ function toggleMobileMenu(open){
   document.getElementById('sideBackdrop').classList.toggle('open',open);
 }
 function saveMapState(){
-  const pack={_claims:regClaims,_caps:capitals,_puppets:puppets,_rpup:realPuppets};
+  localMapTs=Date.now();
+  const pack={_claims:regClaims,_caps:capitals,_puppets:puppets,_rpup:realPuppets,_ts:localMapTs};
   const str=JSON.stringify(pack);
   localStorage.setItem('wiki_real_regions_v8',str);
-  enqUp([{id:POL_ID,name:'__REGIONS__',desc:str,created_at:Date.now()}]);
+  enqUp([{id:POL_ID,name:'__REGIONS__',desc:str,created_at:localMapTs}]);
 }
 function unpackMapState(obj){
   if(!obj)return;
-  if(obj._claims){regClaims=obj._claims||{};capitals=obj._caps||{};puppets=obj._puppets||{};realPuppets=obj._rpup||{};}
+  if(obj._claims){regClaims=obj._claims||{};capitals=obj._caps||{};puppets=obj._puppets||{};realPuppets=obj._rpup||{};if(obj._ts)localMapTs=Number(obj._ts);}
   else{regClaims=obj;}
 }
-async function fetchMapCloud(){
+async function fetchMapCloud(force=false){
+  if(upQ.some(x=>x.id===POL_ID))return;
   try{
-    const r=await fetch(SB_URL+'/rest/v1/countries?id=eq.'+POL_ID+'&select=id,desc',{headers:hdr});
+    const r=await fetch(SB_URL+'/rest/v1/countries?id=eq.'+POL_ID+'&select=id,desc,created_at',{headers:hdr});
     if(!r.ok)return;
     const rows=await r.json();
     if(rows[0]?.desc){
-      unpackMapState(JSON.parse(rows[0].desc));
+      const parsed=JSON.parse(rows[0].desc);
+      const cloudTs=Number(parsed._ts||rows[0].created_at||0);
+      if(!force&&localMapTs>0&&cloudTs>0&&cloudTs<localMapTs)return;
+      unpackMapState(parsed);
       localStorage.setItem('wiki_real_regions_v8',rows[0].desc);
       if(cachedRegions.length){
         rebuildMapCache();
         document.getElementById('mapStatus').innerText='Регионов: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
-        if(document.getElementById('mapView').style.display==='flex')requestRender();
+        if(document.getElementById('mapView').style.display==='flex')requestRender(true);
       }
     }
   }catch(e){}
@@ -222,7 +227,7 @@ async function seedAllRealCountries(){
       if(!regClaims[it.rid]&&a3ToId[it.a3]){regClaims[it.rid]=a3ToId[it.a3];painted++;}
     });
     await saveDB(countries);saveMapState();renderAll();
-    if(cachedRegions.length){rebuildMapCache();requestRender();}
+    if(cachedRegions.length){rebuildMapCache();requestRender(true);}
     document.getElementById('mapStatus').innerText='🌍 Стран: '+countries.length+' • Захвачено: '+Object.keys(regClaims).length;
     if(addedRows.length&&confirm('Добавлено '+addedRows.length+' стран мира и закрашено '+painted+' регионов! Отправить в общую базу для друга?')){
       enqUp(addedRows);
@@ -240,7 +245,7 @@ function switchTab(t){
   document.getElementById('tabMapBtn').classList.toggle('active',m);
   document.getElementById('dockWikiBtn').classList.toggle('active',!m);
   document.getElementById('dockMapBtn').classList.toggle('active',m);
-  if(m){fetchMapCloud();initMap();requestRender();}
+  if(m){initMap();requestRender(true);}
 }
 function toggleFillCountry(){fillWholeCountry=!fillWholeCountry;if(fillWholeCountry){capMode=false;realPupMode=false;}syncMapBtns();}
 function toggleCapMode(){capMode=!capMode;if(capMode){fillWholeCountry=false;realPupMode=false;}syncMapBtns();}
@@ -252,7 +257,9 @@ function syncMapBtns(){
   rb.innerText=realPupMode?'👑 Марионетка: ВКЛ':'👑 Марионетка: ВЫКЛ';rb.className=realPupMode?'btn btn-primary':'btn btn-gold';
 }
 function onMapCountryChange(){
-  const cid=document.getElementById('mapSel').value,ps=document.getElementById('puppetSel');
+  const cid=document.getElementById('mapSel').value;
+  if(cid)selectedMapCid=cid;
+  const ps=document.getElementById('puppetSel');
   ps.innerHTML='<option value="">👑 Независимая</option>'+countries.filter(c=>c.id!==cid).map(c=>'<option value="'+c.id+'">👑 Сюзерен: '+esc(c.name)+'</option>').join('');
   ps.value=(cid&&puppets[cid])?puppets[cid]:'';
 }
@@ -260,7 +267,7 @@ function onPuppetChange(){
   const cid=document.getElementById('mapSel').value,over=document.getElementById('puppetSel').value;
   if(!cid)return alert('Сначала выбери державу!');
   if(over)puppets[cid]=over;else delete puppets[cid];
-  saveMapState();rebuildMapCache();requestRender();
+  saveMapState();rebuildMapCache();requestRender(true);
 }
 function clearCountryMap(){
   const cid=document.getElementById('mapSel').value;
@@ -275,7 +282,7 @@ function clearCountryMap(){
   if(!confirm('Удалить ВСЕ территории, столицу и марионеток державы «'+cname+'» с карты?'))return;
   saveMapState();onMapCountryChange();
   document.getElementById('mapStatus').innerText='🗑 Удалены территории «'+cname+'» • Захвачено: '+Object.keys(regClaims).length;
-  rebuildMapCache();requestRender();
+  rebuildMapCache();requestRender(true);
 }
 function togglePaintMode(){
   if(!paintMode&&prompt('Пароль админа (1234):')!==PASS)return alert('Неверный пароль!');
@@ -316,7 +323,7 @@ function autoClaimFromText(){
   if(!added)return alert('В тексте статьи «'+c.name+'» не найдено точных названий стран, областей или столиц. Допиши их в описание или столицу!');
   saveMapState();
   document.getElementById('mapStatus').innerText='✨ Авто-залито регионов для «'+c.name+'»: '+added;
-  rebuildMapCache();requestRender();
+  rebuildMapCache();requestRender(true);
 }
 function buildRegionPath(g){
   const p2d=new Path2D(),rings=[];
@@ -360,9 +367,10 @@ function mergeGeoData(world,adm1){
     }
   });
   worldOutlinePath=wP2d;cachedRegions=list;window._regById=byId;
-  rebuildMapCache();requestRender();
+  rebuildMapCache();requestRender(true);
 }
 const flagImgs={};
+let flagTimer=null;
 function getFlagImg(c){
   if(!c)return null;
   const src=(c.flag&&(c.flag.startsWith('data:')||c.flag.startsWith('http')))?c.flag:'';
@@ -374,7 +382,7 @@ function getFlagImg(c){
     cv.width=IS_MOB?180:280;cv.height=IS_MOB?112:175;
     cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
     flagImgs[c.id]={src,el:cv};
-    requestRender();
+    if(!flagTimer)flagTimer=setTimeout(()=>{flagTimer=null;requestRender(true);},120);
   };
   img.onerror=()=>{flagImgs[c.id]={src,el:null};};
   img.src=src;flagImgs[c.id]={src,el:null};
@@ -430,28 +438,23 @@ function rebuildMapCache(){
   mapCache.freePath=freeP;
   mapCache.unclaimedPath=unclP;
 }
-let renderQueued=false;
-function requestRender(){
+let snapCv=document.createElement('canvas'),snapVb=null,snapDirty=true,settleTimer=null,renderQueued=false;
+function requestRender(forceHD=false){
+  if(forceHD)snapDirty=true;
   if(renderQueued)return;
   renderQueued=true;
   requestAnimationFrame(()=>{renderQueued=false;renderCanvas();});
 }
-function renderCanvas(){
-  const cv=document.getElementById('polCanvas');
-  if(!cv||document.getElementById('mapView').style.display!=='flex')return;
-  const stg=document.getElementById('mapStage');
-  const dpr=IS_MOB?Math.min(window.devicePixelRatio||1,1.5):Math.min(window.devicePixelRatio||1,1.75);
-  const cw=stg.clientWidth,ch=stg.clientHeight;
-  if(!cw||!ch)return;
-  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){
-    cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);
-  }
-  const ctx=cv.getContext('2d');
+function scheduleHDSettle(){
+  clearTimeout(settleTimer);
+  settleTimer=setTimeout(()=>requestRender(true),110);
+}
+function renderVectorScene(ctx,cw,ch,dpr,v){
   ctx.save();
   ctx.scale(dpr,dpr);
   ctx.clearRect(0,0,cw,ch);
-  const scaleX=cw/vb.w,scaleY=ch/vb.h,sc=Math.min(scaleX,scaleY);
-  const offX=(cw-vb.w*sc)/2-vb.x*sc,offY=(ch-vb.h*sc)/2-vb.y*sc;
+  const sc=Math.min(cw/v.w,ch/v.h);
+  const offX=(cw-v.w*sc)/2-v.x*sc,offY=(ch-v.h*sc)/2-v.y*sc;
   const visMinX=-offX/sc,visMaxX=(cw-offX)/sc,visMinY=-offY/sc,visMaxY=(ch-offY)/sc;
   ctx.translate(offX,offY);
   ctx.scale(sc,sc);
@@ -505,15 +508,6 @@ function renderCanvas(){
     }
     ctx.restore();
   }
-  if(hoverReg&&!drag){
-    ctx.save();
-    ctx.fillStyle='rgba(252,211,77,0.24)';
-    ctx.fill(hoverReg.p2d);
-    ctx.strokeStyle='#fcd34d';
-    ctx.lineWidth=Math.max(0.3,1.5*px);
-    ctx.stroke(hoverReg.p2d);
-    ctx.restore();
-  }
   const cMap=Object.fromEntries(countries.map(c=>[c.id,c]));
   Object.entries(capitals).forEach(([cid,rid])=>{
     const own=cMap[cid],it=window._regById?.[rid];
@@ -524,6 +518,41 @@ function renderCanvas(){
     ctx.lineWidth=Math.max(0.25,1.2*px);ctx.strokeStyle='#050811';ctx.stroke();
   });
   ctx.restore();
+}
+function renderCanvas(){
+  const cv=document.getElementById('polCanvas');
+  if(!cv||document.getElementById('mapView').style.display!=='flex')return;
+  const stg=document.getElementById('mapStage');
+  const dpr=IS_MOB?Math.min(window.devicePixelRatio||1,1.75):Math.min(window.devicePixelRatio||1,2);
+  const cw=stg.clientWidth,ch=stg.clientHeight;
+  if(!cw||!ch)return;
+  const pw=Math.round(cw*dpr),ph=Math.round(ch*dpr);
+  if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;snapDirty=true;}
+  const ctx=cv.getContext('2d');
+  const isMoving=!!(drag||pinchDist>0||animId);
+  if(!isMoving&&(snapDirty||!snapVb||snapCv.width!==pw||snapCv.height!==ph)){
+    snapCv.width=pw;snapCv.height=ph;
+    renderVectorScene(snapCv.getContext('2d'),cw,ch,dpr,vb);
+    snapVb={...vb};snapDirty=false;
+  }
+  ctx.clearRect(0,0,pw,ph);
+  if(snapVb&&snapCv.width>0){
+    const scNow=Math.min(cw/vb.w,ch/vb.h),scSnap=Math.min(cw/snapVb.w,ch/snapVb.h);
+    const offNowX=(cw-vb.w*scNow)/2-vb.x*scNow,offNowY=(ch-vb.h*scNow)/2-vb.y*scNow;
+    const offSnapX=(cw-snapVb.w*scSnap)/2-snapVb.x*scSnap,offSnapY=(ch-snapVb.h*scSnap)/2-snapVb.y*scSnap;
+    const relSc=scNow/scSnap;
+    const dx=(offNowX-offSnapX*relSc)*dpr,dy=(offNowY-offSnapY*relSc)*dpr;
+    ctx.drawImage(snapCv,dx,dy,snapCv.width*relSc,snapCv.height*relSc);
+  }
+  if(hoverReg&&!isMoving){
+    ctx.save();ctx.scale(dpr,dpr);
+    const sc=Math.min(cw/vb.w,ch/vb.h);
+    const offX=(cw-vb.w*sc)/2-vb.x*sc,offY=(ch-vb.h*sc)/2-vb.y*sc;
+    ctx.translate(offX,offY);ctx.scale(sc,sc);
+    ctx.fillStyle='rgba(252,211,77,0.24)';ctx.fill(hoverReg.p2d);
+    ctx.strokeStyle='#fcd34d';ctx.lineWidth=Math.max(0.3,1.5/sc);ctx.stroke(hoverReg.p2d);
+    ctx.restore();
+  }
 }
 function screenToMap(clientX,clientY){
   const stg=document.getElementById('mapStage'),r=stg.getBoundingClientRect();
@@ -565,10 +594,11 @@ function updateHoverUI(it,clientX,clientY,showTip){
   }
 }
 async function initMap(){
-  const sel=document.getElementById('mapSel'),cur=sel.value;
+  const sel=document.getElementById('mapSel'),cur=sel.value||selectedMapCid;
   sel.innerHTML='<option value="">-- Выбери державу --</option>'+countries.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
-  if(cur)sel.value=cur;onMapCountryChange();
-  if(mapLoaded){rebuildMapCache();return requestRender();}
+  if(cur&&countries.some(c=>c.id===cur))sel.value=cur;
+  onMapCountryChange();
+  if(mapLoaded){rebuildMapCache();return requestRender(true);}
   mapLoaded=true;
   document.getElementById('mapStatus').innerText='⏳ Загружаем карту...';
   const world=await getJson(CDN_WLD);if(world)mergeGeoData(world,null);
@@ -603,7 +633,7 @@ function onRegClick(rid,rname){
     }
     saveMapState();
     document.getElementById('mapStatus').innerText='Регионов: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
-    rebuildMapCache();requestRender();
+    rebuildMapCache();requestRender(true);
   }else{
     const rpOver=it&&realPuppets[it.a3]?countries.find(x=>x.id===realPuppets[it.a3]):null;
     const cid=regClaims[rid],card=document.getElementById('mapCard');
@@ -625,12 +655,11 @@ function onRegClick(rid,rname){
 }
 let targetVb=null,animId=null;
 function animZoom(){
-  if(!targetVb){animId=null;return;}
-  vb.x+=(targetVb.x-vb.x)*0.3;vb.y+=(targetVb.y-vb.y)*0.3;
-  vb.w+=(targetVb.w-vb.w)*0.3;vb.h+=(targetVb.h-vb.h)*0.3;
-  requestRender();
-  if(Math.abs(targetVb.w-vb.w)>0.15||Math.abs(targetVb.x-vb.x)>0.15){animId=requestAnimationFrame(animZoom);}
-  else{vb={...targetVb};targetVb=null;animId=null;requestRender();}
+  if(!targetVb){animId=null;requestRender(true);return;}
+  vb.x+=(targetVb.x-vb.x)*0.32;vb.y+=(targetVb.y-vb.y)*0.32;
+  vb.w+=(targetVb.w-vb.w)*0.32;vb.h+=(targetVb.h-vb.h)*0.32;
+  if(Math.abs(targetVb.w-vb.w)>0.15||Math.abs(targetVb.x-vb.x)>0.15){requestRender(false);animId=requestAnimationFrame(animZoom);}
+  else{vb={...targetVb};targetVb=null;animId=null;requestRender(true);}
 }
 function zoomMap(f,rx=0.5,ry=0.5){
   const b=targetVb||vb,nw=Math.max(12,Math.min(1000,b.w/f)),nh=nw*(430/920);
@@ -647,20 +676,20 @@ window.onmousemove=e=>{
     const r=stg.getBoundingClientRect();
     vb.x=drag.vx-((e.clientX-drag.x)/r.width)*vb.w;
     vb.y=drag.vy-((e.clientY-drag.y)/r.height)*vb.h;
-    requestRender();return;
+    requestRender(false);scheduleHDSettle();return;
   }
   if(document.getElementById('mapView').style.display!=='flex')return;
   const [mx,my]=screenToMap(e.clientX,e.clientY);
   const it=hitTest(mx,my);
-  if(it!==hoverReg){hoverReg=it;requestRender();}
+  if(it!==hoverReg){hoverReg=it;requestRender(false);}
   updateHoverUI(it,e.clientX,e.clientY,true);
 };
-stg.onmouseleave=()=>{tip.style.display='none';if(hoverReg){hoverReg=null;requestRender();}};
+stg.onmouseleave=()=>{tip.style.display='none';if(hoverReg){hoverReg=null;requestRender(false);}};
 stg.onclick=e=>{if(!wasDragged&&hoverReg)onRegClick(hoverReg.rid,hoverReg.lbl);};
-window.onmouseup=()=>{if(drag){drag=null;requestRender();}};
+window.onmouseup=()=>{if(drag){drag=null;requestRender(true);}};
 let pinchDist=0;
 stg.addEventListener('touchstart',e=>{
-  targetVb=null;animId=null;
+  targetVb=null;animId=null;clearTimeout(settleTimer);
   if(e.touches.length===1){
     const t=e.touches[0];wasDragged=false;
     drag={x:t.clientX,y:t.clientY,vx:vb.x,vy:vb.y};
@@ -678,7 +707,7 @@ stg.addEventListener('touchmove',e=>{
     if(Math.abs(t.clientX-drag.x)>5||Math.abs(t.clientY-drag.y)>5)wasDragged=true;
     vb.x=drag.vx-((t.clientX-drag.x)/r.width)*vb.w;
     vb.y=drag.vy-((t.clientY-drag.y)/r.height)*vb.h;
-    requestRender();
+    requestRender(false);
   }else if(e.touches.length===2&&pinchDist>0){
     const t0=e.touches[0],t1=e.touches[1];
     const nd=Math.hypot(t0.clientX-t1.clientX,t0.clientY-t1.clientY);
@@ -686,7 +715,7 @@ stg.addEventListener('touchmove',e=>{
     const cx=((t0.clientX+t1.clientX)/2-r.left)/r.width,cy=((t0.clientY+t1.clientY)/2-r.top)/r.height;
     const nw=Math.max(12,Math.min(1000,vb.w/f)),nh=nw*(430/920);
     vb.x+=(vb.w-nw)*cx;vb.y+=(vb.h-nh)*cy;vb.w=nw;vb.h=nh;
-    requestRender();
+    requestRender(false);
   }
 },{passive:false});
 stg.addEventListener('touchend',e=>{
@@ -695,9 +724,9 @@ stg.addEventListener('touchend',e=>{
     const it=hitTest(mx,my);
     if(it){hoverReg=it;updateHoverUI(it,drag.x,drag.y,false);onRegClick(it.rid,it.lbl);}
   }
-  drag=null;pinchDist=0;requestRender();
+  drag=null;pinchDist=0;requestRender(true);
 });
-window.onresize=()=>{if(document.getElementById('mapView').style.display==='flex')requestRender();};
+window.onresize=()=>{if(document.getElementById('mapView').style.display==='flex')requestRender(true);};
 async function pingOnline(){
   try{
     const r=await fetch(SB_URL+'/rest/v1/countries?id=eq.'+PRES_ID+'&select=id,desc',{headers:hdr});
@@ -737,7 +766,7 @@ async function loadSeed(){
     countries=Array.from(map.values());
     await saveDB(countries);if(!activeId&&countries.length)activeId=countries[0].id;
     renderAll();if(activeId&&!isEd)renderArticle(activeId);
-    if(cachedRegions.length){rebuildMapCache();requestRender();}
+    if(cachedRegions.length){rebuildMapCache();requestRender(true);}
   }catch(e){}
 }
 async function syncAll(man=false){
@@ -745,10 +774,10 @@ async function syncAll(man=false){
   const b=document.getElementById('connBadge');
   if(man){b.innerText='● Синхр...';b.style.color='#fcd34d';}
   try{
-    fetchMapCloud();
+    await fetchMapCloud(man);
     const cols='id,name,motto,capital,gov,pop,currency,lang,founded,desc,author,likes,created_at';
     const [rCountries,rCfg]=await Promise.all([
-      fetch(SB_URL+'/rest/v1/countries?id=not.like.__*&select='+cols+'&order=created_at.asc',{headers:hdr}),
+      fetch(SB_URL+'/rest/v1/countries?id=not.like.__*&select='+cols+'&order=created_at.asc&limit=5000',{headers:hdr}),
       fetch(SB_URL+'/rest/v1/countries?id=eq.'+FOTW_ID+'&select=id,motto',{headers:hdr})
     ]);
     if(!rCountries.ok)throw 0;
@@ -758,6 +787,7 @@ async function syncAll(man=false){
     rows.forEach(it=>{
       const ex=map.get(it.id);
       if(ex){
+        if((Number(ex.created_at)||0)>(Number(it.created_at)||0))return;
         const keepDesc=(it.desc&&it.desc.trim())?it.desc:(ex.desc||'');
         Object.assign(ex,it,{desc:keepDesc});
         if(!ex.flag)ex._nf=true;
@@ -772,7 +802,7 @@ async function syncAll(man=false){
     if(cachedRegions.length){
       rebuildMapCache();
       document.getElementById('mapStatus').innerText='Регионов: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
-      if(document.getElementById('mapView').style.display==='flex')requestRender();
+      if(document.getElementById('mapView').style.display==='flex')requestRender(true);
     }
     if(countries.some(c=>c._nf))fetchFlags();
   }catch(e){b.innerText='⚡ Кэш';b.style.color='#fcd34d';}
@@ -789,7 +819,7 @@ async function fetchFlags(){
       res.forEach(f=>{const c=countries.find(x=>x.id===f.id);if(c){c.flag=f.flag||'';delete c._nf;}});
       await saveDB(countries);renderAll();
       if(!isEd&&res.some(x=>x.id===activeId))renderArticle(activeId);
-      if(cachedRegions.length)requestRender();
+      if(cachedRegions.length)requestRender(true);
       await new Promise(r=>setTimeout(r,120));
     }
   }catch(e){}
@@ -943,7 +973,7 @@ function importWiki(e){
   };
   rd.readAsText(f);
 }
-(async()=>{await loadDB();await loadSeed();fetchMapCloud();syncAll();pingOnline();setInterval(syncAll,20000);setInterval(pingOnline,12000);})();
+(async()=>{await loadDB();await loadSeed();fetchMapCloud(true);syncAll();pingOnline();setInterval(syncAll,20000);setInterval(pingOnline,12000);})();
 </script>
 </body>
 </html>
