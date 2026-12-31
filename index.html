@@ -430,7 +430,12 @@ async function seedAllRealCountries(){
   }catch(e){alert('Не удалось скачать список стран: '+e.message);}
   btn.disabled=false;btn.innerText='🌍 Все страны';
 }
-function noFlag(){const c=document.createElement('canvas');c.width=160;c.height=100;const x=c.getContext('2d');x.fillStyle='#2b303b';x.fillRect(0,0,160,100);x.fillStyle='#9ca3af';x.font='bold 13px sans-serif';x.textAlign='center';x.fillText('НЕТ ФЛАГА',80,54);return c.toDataURL();}
+function noFlag(){
+  const c=document.createElement('canvas');c.width=160;c.height=100;
+  const x=c.getContext('2d');x.fillStyle='#2b303b';x.fillRect(0,0,160,100);
+  x.fillStyle='#9ca3af';x.font='bold 13px sans-serif';x.textAlign='center';
+  x.fillText('НЕТ ФЛАГА',80,54);return c.toDataURL();
+}
 function switchTab(t){
   toggleMobileMenu(false);
   const m=t==='map';
@@ -484,7 +489,9 @@ function togglePaintMode(){
   paintMode=!paintMode;
   document.getElementById('paintModeBtn').innerText=paintMode?'🖌 Захват (ВКЛ)':'👁 Просмотр';
   document.getElementById('paintModeBtn').className=paintMode?'btn btn-primary':'btn btn-gray';
-  ['mapSel','puppetSel','fillCountryBtn','capModeBtn','realPupBtn','autoClaimBtn','clearCountryBtn'].forEach(id=>{document.getElementById(id).style.display=paintMode?'inline-block':'none';});
+  ['mapSel','puppetSel','fillCountryBtn','capModeBtn','realPupBtn','autoClaimBtn','clearCountryBtn'].forEach(id=>{
+    document.getElementById(id).style.display=paintMode?'inline-block':'none';
+  });
   if(paintMode)onMapCountryChange();
   document.getElementById('mapStatus').innerText=paintMode?'Выбери державу и нажимай по карте!':'Регионов: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
   document.getElementById('mapCard').style.display='none';
@@ -493,61 +500,50 @@ function autoClaimFromText(){
   const cid=document.getElementById('mapSel').value;
   if(!cid)return alert('Сначала выбери державу в списке!');
   const c=countries.find(x=>x.id===cid);if(!c)return;
-  const STOP=new Set(['republic','state','states','united','north','south','east','west','central','northern','southern','eastern','western','region','province','district','island','islands','kingdom','empire','union','federation','democratic','people','saint','new','grand','great','upper','lower','inner','outer','middle','республика','государство','империя','союз','федерация','область','край','округ','район','север','юг','восток','запад','центр','новый','новая','новое','великий','великая','остров','острова','город','столица','страна','мира','земля','земли']);
+  const STOP=new Set([
+    'republic','state','states','united','north','south','east','west','central',
+    'northern','southern','eastern','western','region','province','district',
+    'island','islands','kingdom','empire','union','federation','democratic',
+    'people','saint','new','grand','great','upper','lower','inner','outer','middle',
+    'республика','государство','империя','союз','федерация','область','край',
+    'округ','район','север','юг','восток','запад','центр','новый','новая',
+    'новое','великий','великая','остров','острова','город','столица','страна','мира','земля','земли'
+  ]);
   const RU_EN={
-    'россия':'russia','рф':'russia',
-    'москва':'moscow','питер':'petersburg',
-    'петербург':'petersburg','калининград':'kaliningrad',
-    'крым':'crimea','сибирь':'siberia',
-    'беларусь':'belarus','минск':'minsk',
-    'украина':'ukraine','киев':'kyiv',
-    'ирландия':'ireland','дублин':'dublin',
-    'шотландия':'scotland','уэльс':'wales',
-    'британия':'united kingdom','великобритания':'united kingdom',
-    'англия':'england','лондон':'london',
-    'босния':'bosnia','сараево':'sarajevo',
-    'сербия':'serbia','белград':'belgrade',
-    'хорватия':'croatia','загреб':'zagreb',
-    'черногория':'montenegro','албания':'albania',
-    'македония':'macedonia','словения':'slovenia',
-    'польша':'poland','варшава':'warsaw',
-    'германия':'germany','берлин':'berlin',
-    'франция':'france','париж':'paris',
-    'италия':'italy','рим':'rome',
-    'испания':'spain','мадрид':'madrid',
-    'португалия':'portugal','лиссабон':'lisbon',
-    'нидерланды':'netherlands','голландия':'netherlands',
-    'амстердам':'amsterdam','бельгия':'belgium',
-    'брюссель':'brussels','швейцария':'switzerland',
-    'австрия':'austria','вена':'vienna',
-    'чехия':'czechia','прага':'prague',
-    'словакия':'slovakia','венгрия':'hungary',
-    'румыния':'romania','болгария':'bulgaria',
-    'греция':'greece','афины':'athens',
-    'швеция':'sweden','стокгольм':'stockholm',
-    'норвегия':'norway','осло':'oslo',
-    'финляндия':'finland','хельсинки':'helsinki',
-    'дания':'denmark','исландия':'iceland',
-    'литва':'lithuania','латвия':'latvia',
-    'эстония':'estonia','казахстан':'kazakhstan',
-    'узбекистан':'uzbekistan','грузия':'georgia',
-    'армения':'армения','азербайджан':'azerbaijan',
-    'турция':'turkey','стамбул':'istanbul',
-    'анкара':'ankara','китай':'china',
-    'пекин':'beijing','япония':'japan',
-    'токио':'tokyo','корея':'korea',
-    'индия':'india','иран':'iran',
-    'ирак':'iraq','сирия':'syria',
-    'египет':'egypt','сша':'united states',
-    'америка':'united states','канада':'canada',
-    'бразилия':'brazil','аргентина':'argentina',
-    'мексика':'mexico','австралия':'australia',
-    'гана':'ghana'
+    'россия':'russia','рф':'russia','москва':'moscow','питер':'petersburg',
+    'петербург':'petersburg','калининград':'kaliningrad','крым':'crimea','сибирь':'siberia',
+    'беларусь':'belarus','минск':'minsk','украина':'ukraine','киев':'kyiv',
+    'ирландия':'ireland','дублин':'dublin','шотландия':'scotland','уэльс':'wales',
+    'британия':'united kingdom','великобритания':'united kingdom','англия':'england','лондон':'london',
+    'босния':'bosnia','сараево':'sarajevo','сербия':'serbia','белград':'belgrade',
+    'хорватия':'croatia','загреб':'zagreb','черногория':'montenegro','албания':'albania',
+    'македония':'macedonia','словения':'slovenia','польша':'poland','варшава':'warsaw',
+    'германия':'germany','берлин':'berlin','франция':'france','париж':'paris',
+    'италия':'italy','рим':'rome','испания':'spain','мадрид':'madrid',
+    'португалия':'portugal','лиссабон':'lisbon','нидерланды':'netherlands','голландия':'netherlands',
+    'амстердам':'amsterdam','бельгия':'belgium','брюссель':'brussels','швейцария':'switzerland',
+    'австрия':'austria','вена':'vienna','чехия':'czechia','прага':'prague',
+    'словакия':'slovakia','венгрия':'hungary','румыния':'romania','болгария':'bulgaria',
+    'греция':'greece','афины':'athens','швеция':'sweden','стокгольм':'stockholm',
+    'норвегия':'norway','осло':'oslo','финляндия':'finland','хельсинки':'helsinki',
+    'дания':'denmark','исландия':'iceland','литва':'lithuania','латвия':'latvia',
+    'эстония':'estonia','казахстан':'kazakhstan','узбекистан':'uzbekistan','грузия':'georgia',
+    'армения':'armenia','азербайджан':'azerbaijan','турция':'turkey','стамбул':'istanbul',
+    'анкара':'ankara','китай':'china','пекин':'beijing','япония':'japan',
+    'токио':'tokyo','корея':'korea','индия':'india','иран':'iran',
+    'ирак':'iraq','сирия':'syria','египет':'egypt','сша':'united states',
+    'америка':'united states','канада':'canada','бразилия':'brazil','аргентина':'argentina',
+    'мексика':'mexico','австралия':'australia','гана':'ghana'
   };
   const raw=((c.name||'')+' '+(c.capital||'')+' '+(c.desc||'')).toLowerCase();
   const extra=[];
-  Object.entries(RU_EN).forEach(([ru,en])=>{if(new RegExp('(^|[^а-яёa-z])'+ru+'([^а-яёa-z]|$)','i').test(raw))extra.push(en);});
-  const phrases=Array.from(new Set([...extra,...raw.replace(/[^a-zа-яё0-9\s-]/gi,' ').split(/\s+/).filter(w=>w.length>=4&&!STOP.has(w))]));
+  Object.entries(RU_EN).forEach(([ru,en])=>{
+    if(new RegExp('(^|[^а-яёa-z])'+ru+'([^а-яёa-z]|$)','i').test(raw))extra.push(en);
+  });
+  const phrases=Array.from(new Set([
+    ...extra,
+    ...raw.replace(/[^a-zа-яё0-9\s-]/gi,' ').split(/\s+/).filter(w=>w.length>=4&&!STOP.has(w))
+  ]));
   const hasWord=(txt,ph)=>{
     if(!txt||!ph)return false;
     const t=' '+txt.toLowerCase().replace(/[^a-zа-яё0-9\s-]/gi,' ')+' ';
@@ -1337,15 +1333,32 @@ async function syncAll(man=false){
   if(man){b.innerText='● Синхр...';b.style.color='#fcd34d';}
   try{
     const cols='id,name,motto,capital,gov,pop,currency,lang,founded,desc,author,likes,created_at';
-    const [rCountries,rCfg]=await Promise.all([
+    const [rCountries,rCfg,rMap]=await Promise.all([
       fetch(SB_URL+'/rest/v1/countries?id=not.like.__*&select='+cols+'&order=created_at.asc&limit=5000',{headers:hdr}),
-      fetch(SB_URL+'/rest/v1/countries?id=eq.'+FOTW_ID+'&select=id,motto',{headers:hdr})
+      fetch(SB_URL+'/rest/v1/countries?id=eq.'+FOTW_ID+'&select=id,motto',{headers:hdr}),
+      fetch(SB_URL+'/rest/v1/countries?id=eq.'+POL_ID+'&select=id,desc,created_at',{headers:hdr})
     ]);
     if(!rCountries.ok)throw 0;
     const rows=await rCountries.json();
     if(rCfg.ok){
       const cf=await rCfg.json();
       if(cf[0]){manualFotw=cf[0].motto||'';localStorage.setItem('wiki_fotw_id',manualFotw);}
+    }
+    let mapChanged=false;
+    if(rMap.ok){
+      const mr=await rMap.json();
+      if(mr[0]?.desc){
+        try{
+          const remotePack=JSON.parse(mr[0].desc);
+          const remoteTs=Number(remotePack._ts||mr[0].created_at||0);
+          if(remotePack._claims&&remoteTs>localMapTs){
+            unpackMapState(remotePack);
+            try{localStorage.setItem('wiki_real_regions_v8',mr[0].desc);}catch(e){}
+            saveMapDB(getMapPack());
+            mapChanged=true;
+          }
+        }catch(e){}
+      }
     }
     const map=new Map();countries.forEach(c=>map.set(c.id,c));
     rows.forEach(it=>{
@@ -1363,7 +1376,7 @@ async function syncAll(man=false){
     await saveDB(countries);b.innerText='⚡ CDN';b.style.color='#38bdf8';
     if(!activeId&&countries.length)activeId=countries[0].id;
     renderAll();if(!isEd&&activeId)renderArticle(activeId);
-    if(cachedRegions.length){
+    if(cachedRegions.length&&(mapChanged||man)){
       runWorldSimulation();rebuildMapCache();
       document.getElementById('mapStatus').innerText='Регионов: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
       if(document.getElementById('mapView').style.display==='flex')requestRender(true);
@@ -1612,7 +1625,7 @@ function importWiki(e){
   };
   rd.readAsText(f);
 }
-(async()=>{await loadDB();await loadSeed();syncAll();pingOnline();setInterval(syncAll,20000);setInterval(pingOnline,12000);})();
+(async()=>{await loadDB();await loadSeed();syncAll();pingOnline();setInterval(syncAll,6000);setInterval(pingOnline,12000);})();
 </script>
 </body>
 </html>
