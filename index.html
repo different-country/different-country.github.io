@@ -214,7 +214,7 @@ function runWorldSimulation(){
     return;
   }
   const cMap=Object.fromEntries(countries.map(c=>[c.id,c]));
-  const centers={},regByCid={},vertOwners=new Map(),adjPairs=new Set();
+  const centers={},regByCid={},vertOwners=new Map(),pairFrontPts=new Map();
   for(let i=0;i<cachedRegions.length;i++){
     const it=cachedRegions[i],cid=regClaims[it.rid];
     if(!cid||!cMap[cid])continue;
@@ -227,31 +227,42 @@ function runWorldSimulation(){
     for(let r=0;r<it.rings.length;r++){
       const ring=it.rings[r];
       for(let k=0;k<ring.length;k++){
-        const vk=Math.round(ring[k][0]*12)+','+Math.round(ring[k][1]*12);
-        let set=vertOwners.get(vk);
-        if(!set){set=new Set();vertOwners.set(vk,set);}
-        set.add(cid);
+        const px=ring[k][0],py=ring[k][1];
+        const vk=Math.round(px*12)+','+Math.round(py*12);
+        let obj=vertOwners.get(vk);
+        if(!obj){obj={cids:new Set(),x:px,y:py};vertOwners.set(vk,obj);}
+        obj.cids.add(cid);
       }
     }
   }
   Object.keys(centers).forEach(cid=>{centers[cid].cx=centers[cid].sx/centers[cid].n;centers[cid].cy=centers[cid].sy/centers[cid].n;});
-  vertOwners.forEach(set=>{
-    if(set.size<2)return;
-    const arr=Array.from(set);
+  vertOwners.forEach(obj=>{
+    if(obj.cids.size<2)return;
+    const arr=Array.from(obj.cids);
     for(let i=0;i<arr.length;i++){
       for(let j=i+1;j<arr.length;j++){
         const a=arr[i],b=arr[j];
         if(puppets[a]===b||puppets[b]===a)continue;
-        adjPairs.add(a<b?(a+'|'+b):(b+'|'+a));
+        const pk=a<b?(a+'|'+b):(b+'|'+a);
+        let pts=pairFrontPts.get(pk);
+        if(!pts){pts=[];pairFrontPts.set(pk,pts);}
+        if(pts.length<24)pts.push([obj.x,obj.y]);
       }
     }
   });
-  const pairs=Array.from(adjPairs);
+  const pairs=Array.from(pairFrontPts.keys());
   if(!pairs.length){
     if(lbl)lbl.innerText=tag+' • День '+effDays+' • Старт мира';
     if(feed)feed.innerHTML='<div class="sim-item">🕊 На границах пока спокойно. Нажми <b>«⏩ +1 мес.»</b>, чтобы промотать время.</div>';
     return;
   }
+  const makeFront=(a,b)=>{
+    const pk=a<b?(a+'|'+b):(b+'|'+a);
+    const pts=pairFrontPts.get(pk)||[];
+    const mid=pts.length?pts[Math.floor(pts.length/2)]:[(centers[a].cx+centers[b].cx)/2,(centers[a].cy+centers[b].cy)/2];
+    const ang=Math.atan2(centers[b].cy-centers[a].cy,centers[b].cx-centers[a].cx);
+    return{fx:mid[0],fy:mid[1],ang};
+  };
   const QUARREL_TXT=['спорят из-за пограничных пошлин и рудников','обменялись жёсткими нотами протеста на границе','закрыли пограничные переходы после инцидента','обвиняют друг друга в нарушении границы'];
   const TROOP_TXT=['стягивает танковые и пехотные дивизии к границе с','разворачивает артиллерию и укрепрайоны у рубежей','объявила мобилизацию и перебрасывает войска к границе'];
   const displayStep=completedMonths+1;
@@ -271,17 +282,17 @@ function runWorldSimulation(){
     const nTroop=Math.min(4,Math.max(1,Math.floor(pairs.length*0.03)));
     const nQuar=Math.min(4,Math.max(1,Math.floor(pairs.length*0.03)));
     const nAlly=Math.min(5,Math.max(1,Math.floor(pairs.length*0.04)));
-    for(let i=0;i<nWar;i++){const p=takePair();if(p)curWars.push({a:p[0],b:p[1],ca:centers[p[0]],cb:centers[p[1]]});}
-    for(let i=0;i<nTroop;i++){const p=takePair();if(p){const rev=rng()>0.5;const from=rev?p[1]:p[0],to=rev?p[0]:p[1];curTroops.push({from,to,ca:centers[from],cb:centers[to]});}}
-    for(let i=0;i<nQuar;i++){const p=takePair();if(p)curQuarrels.push({a:p[0],b:p[1],ca:centers[p[0]],cb:centers[p[1]]});}
-    for(let i=0;i<nAlly;i++){const p=takePair();if(p)curAllies.push({a:p[0],b:p[1],ca:centers[p[0]],cb:centers[p[1]]});}
+    for(let i=0;i<nWar;i++){const p=takePair();if(p)curWars.push({a:p[0],b:p[1],ca:centers[p[0]],cb:centers[p[1]],...makeFront(p[0],p[1])});}
+    for(let i=0;i<nTroop;i++){const p=takePair();if(p){const rev=rng()>0.5;const from=rev?p[1]:p[0],to=rev?p[0]:p[1];curTroops.push({from,to,ca:centers[from],cb:centers[to],...makeFront(from,to)});}}
+    for(let i=0;i<nQuar;i++){const p=takePair();if(p)curQuarrels.push({a:p[0],b:p[1],ca:centers[p[0]],cb:centers[p[1]],...makeFront(p[0],p[1])});}
+    for(let i=0;i<nAlly;i++){const p=takePair();if(p)curAllies.push({a:p[0],b:p[1],ca:centers[p[0]],cb:centers[p[1]],...makeFront(p[0],p[1])});}
     if(liveSimOn){
       curWars.forEach(w=>{
         const winner=(rng()>0.5)?w.a:w.b,loser=(winner===w.a)?w.b:w.a;
         const lRegs=regByCid[loser]||[];
         if(m<=completedMonths&&lRegs.length>1){
           const take=Math.min(lRegs.length-1,1+Math.floor(rng()*2));
-          const sorted=[...lRegs].sort((r1,r2)=>Math.hypot((r1.minX+r1.maxX)/2-centers[winner].cx,(r1.minY+r1.maxY)/2-centers[winner].cy)-Math.hypot((r2.minX+r2.maxX)/2-centers[winner].cx,(r2.minY+r2.maxY)/2-centers[winner].cy));
+          const sorted=[...lRegs].sort((r1,r2)=>Math.hypot((r1.minX+r1.maxX)/2-w.fx,(r1.minY+r1.maxY)/2-w.fy)-Math.hypot((r2.minX+r2.maxX)/2-w.fx,(r2.minY+r2.maxY)/2-w.fy));
           for(let t=0;t<take;t++){
             worldSim.warClaims[sorted[t].rid]=winner;
             if(!regByCid[winner])regByCid[winner]=[];
@@ -452,7 +463,7 @@ function autoClaimFromText(){
   if(!cid)return alert('Сначала выбери державу в списке!');
   const c=countries.find(x=>x.id===cid);if(!c)return;
   const STOP=new Set(['republic','state','states','united','north','south','east','west','central','northern','southern','eastern','western','region','province','district','island','islands','kingdom','empire','union','federation','democratic','people','saint','new','grand','great','upper','lower','inner','outer','middle','республика','государство','империя','союз','федерация','область','край','округ','район','север','юг','восток','запад','центр','новый','новая','новое','великий','великая','остров','острова','город','столица','страна','мира','земля','земли']);
-  const RU_EN={'россия':'russia','рф':'russia','москва':'moscow','питер':'petersburg','петербург':'petersburg','калининград':'kaliningrad','крым':'crimea','сибирь':'siberia','беларусь':'belarus','белоруссия':'belarus','минск':'minsk','украина':'ukraine','киев':'kyiv','ирландия':'ireland','дублин':'dublin','шотландия':'scotland','уэльс':'wales','британия':'united kingdom','великобритания':'united kingdom','англия':'england','лондон':'london','босния':'bosnia','сараево':'sarajevo','сербия':'serbia','белград':'belgrade','хорватия':'croatia','загреб':'zagreb','черногория':'montenegro','албания':'albania','македония':'macedonia','словения':'slovenia','польша':'poland','варшава':'warsaw','германия':'germany','берлин':'berlin','франция':'france','париж':'paris','италия':'italy','рим':'rome','испания':'spain','мадрид':'madrid','португалия':'portugal','лиссабон':'lisbon','нидерланды':'netherlands','голландия':'netherlands','амстердам':'amsterdam','бельгия':'бельгия','брюссель':'brussels','швейцария':'switzerland','австрия':'austria','вена':'vienna','чехия':'czechia','прага':'prague','словакия':'slovakia','венгрия':'hungary','румыния':'romania','болгария':'bulgaria','греция':'greece','афины':'athens','швеция':'sweden','стокгольм':'stockholm','норвегия':'norway','осло':'oslo','финляндия':'finland','хельсинки':'helsinki','дания':'denmark','исландия':'iceland','литва':'lithuania','латвия':'latvia','эстония':'estonia','казахстан':'kazakhstan','узбекистан':'uzbekistan','грузия':'georgia','армения':'armenia','азербайджан':'azerbaijan','турция':'turkey','стамбул':'istanbul','анкара':'ankara','китай':'china','пекин':'beijing','япония':'japan','токио':'tokyo','корея':'korea','индия':'india','иран':'iran','ирак':'iraq','сирия':'syria','египет':'egypt','сша':'united states','америка':'united states','канада':'canada','бразилия':'brazil','аргентина':'argentina','мексика':'mexico','австралия':'australia','новая зеландия':'new zealand','гана':'ghana'};
+  const RU_EN={'россия':'russia','рф':'russia','москва':'moscow','питер':'petersburg','петербург':'petersburg','калининград':'kaliningrad','крым':'crimea','сибирь':'siberia','беларусь':'belarus','белоруссия':'belarus','минск':'minsk','украина':'ukraine','киев':'kyiv','ирландия':'ireland','дублин':'dublin','шотландия':'scotland','уэльс':'wales','британия':'united kingdom','великобритания':'united kingdom','англия':'england','лондон':'london','босния':'bosnia','сараево':'sarajevo','сербия':'serbia','белград':'belgrade','хорватия':'croatia','загреб':'zagreb','черногория':'montenegro','албания':'albania','македония':'macedonia','словения':'slovenia','польша':'poland','варшава':'warsaw','германия':'germany','берлин':'berlin','франция':'france','париж':'paris','италия':'italy','рим':'rome','испания':'spain','мадрид':'madrid','португалия':'portugal','лиссабон':'lisbon','нидерланды':'netherlands','голландия':'netherlands','амстердам':'amsterdam','бельгия':'belgium','брюссель':'brussels','швейцария':'switzerland','австрия':'austria','вена':'vienna','чехия':'czechia','прага':'prague','словакия':'slovakia','венгрия':'hungary','румыния':'romania','болгария':'bulgaria','греция':'greece','афины':'athens','швеция':'sweden','стокгольм':'stockholm','норвегия':'norway','осло':'oslo','финляндия':'finland','хельсинки':'helsinki','дания':'denmark','исландия':'iceland','литва':'lithuania','латвия':'latvia','эстония':'estonia','казахстан':'kazakhstan','узбекистан':'uzbekistan','грузия':'georgia','армения':'armenia','азербайджан':'azerbaijan','турция':'turkey','стамбул':'istanbul','анкара':'ankara','китай':'china','пекин':'beijing','япония':'japan','токио':'tokyo','корея':'korea','индия':'india','иран':'iran','ирак':'iraq','сирия':'syria','египет':'egypt','сша':'united states','америка':'united states','канада':'canada','бразилия':'brazil','аргентина':'argentina','мексика':'mexico','австралия':'australia','новая зеландия':'new zealand','гана':'ghana'};
   const raw=((c.name||'')+' '+(c.capital||'')+' '+(c.desc||'')).toLowerCase();
   const extra=[];
   Object.entries(RU_EN).forEach(([ru,en])=>{if(new RegExp('(^|[^а-яёa-z])'+ru+'([^а-яёa-z]|$)','i').test(raw))extra.push(en);});
@@ -838,56 +849,84 @@ function renderVectorScene(ctx,cw,ch,dpr,v){
   });
   ctx.restore();
 }
+function drawHoiArrow(ctx,x1,y1,x2,y2,col,px){
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);
+  if(len<0.5)return;
+  const ang=Math.atan2(dy,dx);
+  const cx=(x1+x2)/2-Math.sin(ang)*len*0.18,cy=(y1+y2)/2+Math.cos(ang)*len*0.18;
+  ctx.save();
+  ctx.strokeStyle='rgba(5,8,17,0.85)';ctx.lineWidth=Math.max(1.1,5.2*px);ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(cx,cy,x2,y2);ctx.stroke();
+  ctx.strokeStyle=col;ctx.lineWidth=Math.max(0.65,3.1*px);
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(cx,cy,x2,y2);ctx.stroke();
+  const ha=Math.atan2(y2-cy,x2-cx),hs=Math.max(1.8,7.5*px);
+  ctx.fillStyle=col;ctx.strokeStyle='#050811';ctx.lineWidth=Math.max(0.35,1.4*px);
+  ctx.beginPath();
+  ctx.moveTo(x2+Math.cos(ha)*hs*0.5,y2+Math.sin(ha)*hs*0.5);
+  ctx.lineTo(x2-Math.cos(ha-0.55)*hs,y2-Math.sin(ha-0.55)*hs);
+  ctx.lineTo(x2-Math.cos(ha+0.55)*hs,y2-Math.sin(ha+0.55)*hs);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
+}
 function renderLiveUnits(ctx,cw,ch,dpr){
   if(!liveSimOn)return;
   const sc=Math.min(cw/vb.w,ch/vb.h);
   const offX=(cw-vb.w*sc)/2-vb.x*sc,offY=(ch-vb.h*sc)/2-vb.y*sc;
-  const px=1/sc,ir=Math.max(4.5,15.5*px),t=performance.now()*0.001;
+  const visMinX=-offX/sc-40,visMaxX=(cw-offX)/sc+40,visMinY=-offY/sc-40,visMaxY=(ch-offY)/sc+40;
+  const px=1/sc,ir=Math.max(4.6,15.5*px),t=performance.now()*0.001;
   const stepF=Math.floor(t*10)%2;
   ctx.save();
   ctx.scale(dpr,dpr);
   ctx.translate(offX,offY);
   ctx.scale(sc,sc);
   worldSim.quarrels.forEach(q=>{
-    if(!q.ca||!q.cb)return;
-    drawSprite(ctx,'at',(q.ca.cx+q.cb.cx)/2,(q.ca.cy+q.cb.cy)/2,0,ir*0.92,'#facc15',0);
+    if(q.fx<visMinX||q.fx>visMaxX||q.fy<visMinY||q.fy>visMaxY)return;
+    drawSprite(ctx,'at',q.fx,q.fy,q.ang,ir*0.92,'#facc15',0);
   });
   worldSim.troops.forEach((tr,idx)=>{
-    if(!tr.ca||!tr.cb)return;
-    const dx=tr.cb.cx-tr.ca.cx,dy=tr.cb.cy-tr.ca.cy,ang=Math.atan2(dy,dx);
-    const p1=(t*0.18+idx*0.31)%0.68+0.12;
-    const p2=Math.min(0.86,p1+0.16);
-    const tx=tr.ca.cx+dx*p1,ty=tr.ca.cy+dy*p1;
-    ctx.fillStyle='rgba(148,163,184,0.28)';
-    ctx.beginPath();ctx.arc(tx-Math.cos(ang)*ir*0.8,ty-Math.sin(ang)*ir*0.8,ir*0.28,0,Math.PI*2);ctx.fill();
-    drawSprite(ctx,'tank',tx,ty,ang,ir*1.04,'#fb923c',stepF);
-    drawSprite(ctx,'inf',tr.ca.cx+dx*p2,tr.ca.cy+dy*p2,ang,ir*0.94,'#fdba74',stepF);
+    if(tr.fx<visMinX||tr.fx>visMaxX||tr.fy<visMinY||tr.fy>visMaxY)return;
+    const ux=Math.cos(tr.ang),uy=Math.sin(tr.ang),nx=-uy,ny=ux;
+    const d=(Math.sin(t*1.2+idx)*0.5+0.5)*ir*0.45;
+    const bx=tr.fx-ux*(ir*1.5-d),by=tr.fy-uy*(ir*1.5-d);
+    drawHoiArrow(ctx,bx-ux*ir*0.9,by-uy*ir*0.9,tr.fx-ux*ir*0.35,tr.fy-uy*ir*0.35,'#fb923c',px);
+    drawSprite(ctx,'tank',bx-nx*ir*0.65,by-ny*ir*0.65,tr.ang,ir*1.04,'#fb923c',stepF);
+    drawSprite(ctx,'inf',bx+nx*ir*0.65,by+ny*ir*0.65,tr.ang,ir*0.94,'#fdba74',stepF);
   });
   worldSim.wars.forEach((w,idx)=>{
-    if(!w.ca||!w.cb)return;
-    const dx=w.cb.cx-w.ca.cx,dy=w.cb.cy-w.ca.cy,ang=Math.atan2(dy,dx);
-    const nx=-Math.sin(ang)*ir*1.25,ny=Math.cos(ang)*ir*1.25;
-    const adv=Math.sin(t*1.6+idx)*0.05;
-    const firing=Math.sin(t*6+idx*2.1)>0.6;
-    const tx=w.ca.cx+dx*(0.36+adv),ty=w.ca.cy+dy*(0.36+adv);
-    const ix=w.ca.cx+dx*(0.24+adv)+nx*0.68,iy=w.ca.cy+dy*(0.24+adv)+ny*0.68;
-    const bx=w.ca.cx+dx*0.66,by=w.ca.cy+dy*0.66;
-    drawSprite(ctx,'tank',tx,ty,ang,ir*1.12,'#ef4444',firing?2:stepF);
-    drawSprite(ctx,'inf',ix,iy,ang,ir*0.94,'#fca5a5',stepF);
-    drawSprite(ctx,'at',bx,by,ang,ir*0.98,'#94a3b8',0);
+    if(w.fx<visMinX||w.fx>visMaxX||w.fy<visMinY||w.fy>visMaxY)return;
+    const ux=Math.cos(w.ang),uy=Math.sin(w.ang),nx=-uy,ny=ux;
+    const cycle=(t*1.35+idx*0.41)%1;
+    const firing=cycle>0.72;
+    const push=Math.sin(t*1.5+idx)*ir*0.28;
+    const recoil=firing?(Math.sin((cycle-0.72)/0.28*Math.PI)*ir*0.25):0;
+    const ax=w.fx-ux*(ir*1.15-push+recoil),ay=w.fy-uy*(ir*1.15-push+recoil);
+    const ix=w.fx-ux*(ir*1.05-push)+nx*ir*0.95,iy=w.fy-uy*(ir*1.05-push)+ny*ir*0.95;
+    const dx=w.fx+ux*(ir*1.15+push*0.5),dy=w.fy+uy*(ir*1.15+push*0.5);
+    const hx=w.fx+ux*(ir*0.65),hy=w.fy+uy*(ir*0.65);
+    drawHoiArrow(ctx,ax-ux*ir*0.95,ay-uy*ir*0.95,dx-ux*ir*0.45,dy-uy*ir*0.45,'#ef4444',px);
+    drawSprite(ctx,'at',hx-nx*ir*0.55,hy-ny*ir*0.55,w.ang+Math.PI,ir*0.92,'#94a3b8',0);
+    drawSprite(ctx,'tank',dx+nx*ir*0.55,dy+ny*ir*0.55,w.ang+Math.PI,ir*1.06,'#60a5fa',firing?0:stepF);
+    drawSprite(ctx,'tank',ax-nx*ir*0.35,ay-ny*ir*0.35,w.ang,ir*1.12,'#ef4444',firing?2:stepF);
+    drawSprite(ctx,'inf',ix,iy,w.ang,ir*0.94,'#fca5a5',stepF);
     if(firing){
-      const fx=tx+Math.cos(ang)*ir*0.88,fy=ty+Math.sin(ang)*ir*0.88;
-      ctx.fillStyle='#fef08a';ctx.beginPath();ctx.arc(fx,fy,ir*0.26,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='rgba(254,240,138,0.75)';ctx.lineWidth=Math.max(0.25,1.2*px);
-      ctx.beginPath();ctx.moveTo(ix+Math.cos(ang)*ir*0.4,iy+Math.sin(ang)*ir*0.4);ctx.lineTo(bx,by);ctx.stroke();
-      ctx.fillStyle='rgba(249,115,22,0.72)';ctx.beginPath();ctx.arc(bx,by,ir*0.36,0,Math.PI*2);ctx.fill();
+      const shellP=(cycle-0.72)/0.28;
+      const sx=ax+ux*ir*0.85+(dx-ax-ux*ir*0.85)*shellP;
+      const sy=ay+uy*ir*0.85+(dy-ay-uy*ir*0.85)*shellP;
+      ctx.fillStyle='#fef08a';ctx.beginPath();ctx.arc(ax+ux*ir*0.85,ay+uy*ir*0.85,ir*0.28,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#fde047';ctx.lineWidth=Math.max(0.35,1.5*px);
+      ctx.beginPath();ctx.moveTo(sx-ux*ir*0.45,sy-uy*ir*0.45);ctx.lineTo(sx,sy);ctx.stroke();
+      if(shellP>0.75){
+        const br=(shellP-0.75)*4*ir*0.65;
+        ctx.fillStyle='rgba(249,115,22,0.82)';ctx.beginPath();ctx.arc(dx,dy,br,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#fef9c3';ctx.beginPath();ctx.arc(dx,dy,br*0.45,0,Math.PI*2);ctx.fill();
+      }
     }
-    const jp=(t*0.44+idx*0.37)%1;
-    const jx=w.ca.cx+dx*jp+nx*Math.sin(jp*Math.PI),jy=w.ca.cy+dy*jp+ny*Math.sin(jp*Math.PI);
-    drawSprite(ctx,'jet',jx,jy,ang,ir*0.98,'#38bdf8',stepF);
-    const up=(t*0.34+idx*0.61)%1;
-    const ux=w.cb.cx-dx*up-nx*Math.sin(up*Math.PI),uy=w.cb.cy-dy*up-ny*Math.sin(up*Math.PI);
-    drawSprite(ctx,'uav',ux,uy,ang+Math.PI,ir*0.92,'#fde047',stepF);
+    const orb=t*1.9+idx*1.7;
+    const jx=w.fx+Math.cos(orb)*ir*1.85,jy=w.fy+Math.sin(orb)*ir*1.25;
+    drawSprite(ctx,'jet',jx,jy,orb+Math.PI/2,ir*0.96,'#38bdf8',stepF);
+    const uOrb=-t*1.5+idx*2.3;
+    const ux2=w.fx+Math.cos(uOrb)*ir*1.45,uy2=w.fy+Math.sin(uOrb)*ir*1.05;
+    drawSprite(ctx,'uav',ux2,uy2,uOrb-Math.PI/2,ir*0.9,'#fde047',stepF);
   });
   ctx.restore();
 }
