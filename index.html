@@ -265,7 +265,7 @@ function runWorldSimulation(){
       }
     }
   });
-  const pairs=Array.from(pairFrontPts.keys());
+  const pairs=Array.from(pairFrontPts.keys()).sort();
   if(!pairs.length){
     if(lbl)lbl.innerText=tag+' • День '+effDays+' • Старт мира';
     if(feed)feed.innerHTML='<div class="sim-item">🕊 На границах пока спокойно. Нажми <b>«⏩ +1 мес.»</b>, чтобы промотать время.</div>';
@@ -294,8 +294,12 @@ function runWorldSimulation(){
   const TROOP_TXT=['стягивает танковые и пехотные дивизии к границе с','разворачивает артиллерию и укрепрайоны у рубежей','объявила мобилизацию и перебрасывает войска к границе'];
   const displayStep=completedMonths+1;
   for(let m=1;m<=displayStep;m++){
-    const rng=seededRng(m*88421+pairs.length*31);
-    const shuffled=[...pairs].sort(()=>rng()-0.5);
+    const rng=seededRng(m*88421+1337);
+    const shuffled=[...pairs];
+    for(let i=shuffled.length-1;i>0;i--){
+      const j=Math.floor(rng()*(i+1));
+      const tmp=shuffled[i];shuffled[i]=shuffled[j];shuffled[j]=tmp;
+    }
     const busy=new Set();
     const takePair=()=>{
       for(let k=0;k<shuffled.length;k++){
@@ -491,26 +495,54 @@ function autoClaimFromText(){
   const c=countries.find(x=>x.id===cid);if(!c)return;
   const STOP=new Set(['republic','state','states','united','north','south','east','west','central','northern','southern','eastern','western','region','province','district','island','islands','kingdom','empire','union','federation','democratic','people','saint','new','grand','great','upper','lower','inner','outer','middle','республика','государство','империя','союз','федерация','область','край','округ','район','север','юг','восток','запад','центр','новый','новая','новое','великий','великая','остров','острова','город','столица','страна','мира','земля','земли']);
   const RU_EN={
-    'россия':'russia','рф':'russia','москва':'moscow','питер':'petersburg','петербург':'petersburg',
-    'калининград':'kaliningrad','крым':'crimea','сибирь':'siberia','беларусь':'belarus','минск':'minsk',
-    'украина':'ukraine','киев':'kyiv','ирландия':'ireland','дублин':'dublin','шотландия':'scotland',
-    'уэльс':'wales','британия':'united kingdom','великобритания':'united kingdom','англия':'england',
-    'лондон':'london','босния':'bosnia','сараево':'sarajevo','сербия':'serbia','белград':'belgrade',
-    'хорватия':'croatia','загреб':'zagreb','черногория':'montenegro','албания':'albania',
-    'македония':'macedonia','словения':'slovenia','польша':'poland','варшава':'warsaw',
-    'германия':'germany','берлин':'berlin','франция':'france','париж':'paris','италия':'italy',
-    'рим':'rome','испания':'spain','мадрид':'madrid','португалия':'portugal','лиссабон':'lisbon',
-    'нидерланды':'netherlands','голландия':'netherlands','амстердам':'amsterdam','бельгия':'belgium',
-    'брюссель':'brussels','швейцария':'switzerland','австрия':'austria','вена':'vienna',
-    'чехия':'czechia','прага':'prague','словакия':'slovakia','венгрия':'hungary','румыния':'romania',
-    'болгария':'bulgaria','греция':'greece','афины':'athens','швеция':'sweden','стокгольм':'stockholm',
-    'норвегия':'norway','осло':'oslo','финляндия':'finland','хельсинки':'helsinki','дания':'denmark',
-    'исландия':'iceland','литва':'lithuania','латвия':'latvia','эстония':'estonia','казахстан':'kazakhstan',
-    'узбекистан':'uzbekistan','грузия':'georgia','армения':'armenia','азербайджан':'azerbaijan',
-    'турция':'turkey','стамбул':'istanbul','анкара':'ankara','китай':'china','пекин':'beijing',
-    'япония':'japan','токио':'tokyo','корея':'korea','индия':'india','иран':'iran','ирак':'iraq',
-    'сирия':'syria','египет':'egypt','сша':'united states','америка':'united states','канада':'canada',
-    'бразилия':'brazil','аргентина':'argentina','мексика':'mexico','австралия':'australia','гана':'ghana'
+    'россия':'russia','рф':'russia',
+    'москва':'moscow','питер':'petersburg',
+    'петербург':'petersburg','калининград':'kaliningrad',
+    'крым':'crimea','сибирь':'siberia',
+    'беларусь':'belarus','минск':'minsk',
+    'украина':'ukraine','киев':'kyiv',
+    'ирландия':'ireland','дублин':'dublin',
+    'шотландия':'scotland','уэльс':'wales',
+    'британия':'united kingdom','великобритания':'united kingdom',
+    'англия':'england','лондон':'london',
+    'босния':'bosnia','сараево':'sarajevo',
+    'сербия':'serbia','белград':'belgrade',
+    'хорватия':'croatia','загреб':'zagreb',
+    'черногория':'montenegro','албания':'albania',
+    'македония':'macedonia','словения':'slovenia',
+    'польша':'poland','варшава':'warsaw',
+    'германия':'germany','берлин':'berlin',
+    'франция':'france','париж':'paris',
+    'италия':'italy','рим':'rome',
+    'испания':'spain','мадрид':'madrid',
+    'португалия':'portugal','лиссабон':'lisbon',
+    'нидерланды':'netherlands','голландия':'netherlands',
+    'амстердам':'amsterdam','бельгия':'belgium',
+    'брюссель':'brussels','швейцария':'switzerland',
+    'австрия':'austria','вена':'vienna',
+    'чехия':'czechia','прага':'prague',
+    'словакия':'slovakia','венгрия':'hungary',
+    'румыния':'romania','болгария':'bulgaria',
+    'греция':'greece','афины':'athens',
+    'швеция':'sweden','стокгольм':'stockholm',
+    'норвегия':'norway','осло':'oslo',
+    'финляндия':'finland','хельсинки':'helsinki',
+    'дания':'denmark','исландия':'iceland',
+    'литва':'lithuania','латвия':'latvia',
+    'эстония':'estonia','казахстан':'kazakhstan',
+    'узбекистан':'uzbekistan','грузия':'georgia',
+    'армения':'армения','азербайджан':'azerbaijan',
+    'турция':'turkey','стамбул':'istanbul',
+    'анкара':'ankara','китай':'china',
+    'пекин':'beijing','япония':'japan',
+    'токио':'tokyo','корея':'korea',
+    'индия':'india','иран':'iran',
+    'ирак':'iraq','сирия':'syria',
+    'египет':'egypt','сша':'united states',
+    'америка':'united states','канада':'canada',
+    'бразилия':'brazil','аргентина':'argentina',
+    'мексика':'mexico','австралия':'australia',
+    'гана':'ghana'
   };
   const raw=((c.name||'')+' '+(c.capital||'')+' '+(c.desc||'')).toLowerCase();
   const extra=[];
