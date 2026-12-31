@@ -274,31 +274,18 @@ function runWorldSimulation(){
     const pts=[];
     for(let i=0;i<raw.length;i++){
       const p=raw[i];
-      if(!pts.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<1.6))pts.push(p);
+      if(!pts.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<1.8))pts.push(p);
     }
     const baseAng=Math.atan2(centers[b].cy-centers[a].cy,centers[b].cx-centers[a].cx);
-    pts.sort((p1,p2)=>{
-      const t1=-p1[0]*Math.sin(baseAng)+p1[1]*Math.cos(baseAng);
-      const t2=-p2[0]*Math.sin(baseAng)+p2[1]*Math.cos(baseAng);
-      return t1-t2;
-    });
     const units=[];
     const maxU=IS_MOB?6:10;
     const step=Math.max(1,Math.ceil(pts.length/maxU));
     for(let i=0;i<pts.length;i+=step){
       const p=pts[i];
-      let ang=baseAng;
-      const pPrev=pts[Math.max(0,i-1)],pNext=pts[Math.min(pts.length-1,i+1)];
-      const tdx=pNext[0]-pPrev[0],tdy=pNext[1]-pPrev[1];
-      if(Math.hypot(tdx,tdy)>0.2){
-        let na=Math.atan2(tdx,-tdy);
-        if(Math.cos(na-baseAng)<0)na+=Math.PI;
-        ang=na;
-      }
-      units.push({x:p[0],y:p[1],ang});
+      units.push({x:p[0],y:p[1],ang:baseAng});
     }
     const mid=pts.length?pts[Math.floor(pts.length/2)]:[(centers[a].cx+centers[b].cx)/2,(centers[a].cy+centers[b].cy)/2];
-    return{fx:mid[0],fy:mid[1],ang:baseAng,pts,units};
+    return{fx:mid[0],fy:mid[1],ang:baseAng,units};
   };
   const QUARREL_TXT=['спорят из-за пограничных пошлин и рудников','обменялись жёсткими нотами протеста на границе','закрыли пограничные переходы после инцидента','обвиняют друг друга в нарушении границы'];
   const TROOP_TXT=['стягивает танковые и пехотные дивизии к границе с','разворачивает артиллерию и укрепрайоны у рубежей','объявила мобилизацию и перебрасывает войска к границе'];
@@ -500,29 +487,7 @@ function autoClaimFromText(){
   if(!cid)return alert('Сначала выбери державу в списке!');
   const c=countries.find(x=>x.id===cid);if(!c)return;
   const STOP=new Set(['republic','state','states','united','north','south','east','west','central','northern','southern','eastern','western','region','province','district','island','islands','kingdom','empire','union','federation','democratic','people','saint','new','grand','great','upper','lower','inner','outer','middle','республика','государство','империя','союз','федерация','область','край','округ','район','север','юг','восток','запад','центр','новый','новая','новое','великий','великая','остров','острова','город','столица','страна','мира','земля','земли']);
-  const RU_EN={
-    'россия':'russia','рф':'russia','москва':'moscow','питер':'petersburg','петербург':'petersburg',
-    'калининград':'kaliningrad','крым':'crimea','сибирь':'siberia','беларусь':'belarus','минск':'minsk',
-    'украина':'ukraine','киев':'kyiv','ирландия':'ireland','дублин':'dublin','шотландия':'scotland',
-    'уэльс':'wales','британия':'united kingdom','великобритания':'united kingdom','англия':'england',
-    'лондон':'london','босния':'bosnia','сараево':'sarajevo','сербия':'serbia','белград':'belgrade',
-    'хорватия':'croatia','загреб':'zagreb','черногория':'montenegro','албания':'albania',
-    'македония':'macedonia','словения':'slovenia','польша':'poland','варшава':'warsaw',
-    'германия':'germany','берлин':'berlin','франция':'france','париж':'paris','италия':'italy',
-    'рим':'rome','испания':'spain','мадрид':'madrid','португалия':'portugal','лиссабон':'lisbon',
-    'нидерланды':'netherlands','голландия':'netherlands',
-    'амстердам':'amsterdam','бельгия':'belgium',
-    'брюссель':'brussels','швейцария':'switzerland','австрия':'austria','вена':'vienna',
-    'чехия':'czechia','прага':'prague','словакия':'slovakia','венгрия':'hungary','румыния':'romania',
-    'болгария':'bulgaria','греция':'greece','афины':'athens','швеция':'sweden','стокгольм':'stockholm',
-    'норвегия':'norway','осло':'oslo','финляндия':'finland','хельсинки':'helsinki','дания':'denmark',
-    'исландия':'iceland','литва':'lithuania','латвия':'latvia','эстония':'estonia','казахстан':'kazakhstan',
-    'узбекистан':'uzbekistan','грузия':'georgia','армения':'armenia','азербайджан':'azerbaijan',
-    'турция':'turkey','стамбул':'istanbul','анкара':'ankara','китай':'china','пекин':'beijing',
-    'япония':'japan','токио':'tokyo','корея':'korea','индия':'india','иран':'iran','ирак':'iraq',
-    'сирия':'syria','египет':'egypt','сша':'united states','америка':'united states','канада':'canada',
-    'бразилия':'brazil','аргентина':'argentina','мексика':'mexico','австралия':'australia','гана':'ghana'
-  };
+  const RU_EN={'россия':'russia','рф':'russia','москва':'moscow','питер':'petersburg','петербург':'petersburg','калининград':'kaliningrad','крым':'crimea','сибирь':'siberia','беларусь':'belarus','минск':'minsk','украина':'ukraine','киев':'kyiv','ирландия':'ireland','дублин':'dublin','шотландия':'scotland','уэльс':'wales','британия':'united kingdom','великобритания':'united kingdom','англия':'england','лондон':'london','босния':'bosnia','сараево':'sarajevo','сербия':'serbia','белград':'belgrade','хорватия':'croatia','загреб':'zagreb','черногория':'montenegro','албания':'albania','македония':'macedonia','словения':'slovenia','польша':'poland','варшава':'warsaw','германия':'germany','берлин':'berlin','франция':'france','париж':'paris','италия':'italy','рим':'rome','испания':'spain','мадрид':'madrid','португалия':'portugal','лиссабон':'lisbon','нидерланды':'netherlands','голландия':'netherlands','амстердам':'amsterdam','бельгия':'belgium','брюссель':'brussels','швейцария':'switzerland','австрия':'austria','вена':'vienna','чехия':'czechia','прага':'prague','словакия':'slovakia','венгрия':'hungary','румыния':'romania','болгария':'bulgaria','греция':'greece','афины':'athens','швеция':'sweden','стокгольм':'stockholm','норвегия':'norway','осло':'oslo','финляндия':'finland','хельсинки':'helsinki','дания':'denmark','исландия':'iceland','литва':'lithuania','латвия':'latvia','эстония':'estonia','казахстан':'kazakhstan','узбекистан':'uzbekistan','грузия':'georgia','армения':'armenia','азербайджан':'azerbaijan','турция':'turkey','стамбул':'istanbul','анкара':'ankara','китай':'china','пекин':'beijing','япония':'japan','токио':'tokyo','корея':'korea','индия':'india','иран':'iran','ирак':'iraq','сирия':'syria','египет':'egypt','сша':'united states','америка':'united states','канада':'canada','бразилия':'brazil','аргентина':'argentina','мексика':'mexico','австралия':'australia','гана':'ghana'};
   const raw=((c.name||'')+' '+(c.capital||'')+' '+(c.desc||'')).toLowerCase();
   const extra=[];
   Object.entries(RU_EN).forEach(([ru,en])=>{if(new RegExp('(^|[^а-яёa-z])'+ru+'([^а-яёa-z]|$)','i').test(raw))extra.push(en);});
@@ -863,23 +828,6 @@ function renderVectorScene(ctx,cw,ch,dpr,v){
     }
     ctx.restore();
   }
-  if(liveSimOn){
-    const drawFrontDots=(arr,col,rad)=>{
-      ctx.fillStyle=col;
-      arr.forEach(f=>{
-        if(!f.pts)return;
-        for(let i=0;i<f.pts.length;i++){
-          const p=f.pts[i];
-          if(p[0]<visMinX||p[0]>visMaxX||p[1]<visMinY||p[1]>visMaxY)continue;
-          ctx.beginPath();ctx.arc(p[0],p[1],rad,0,Math.PI*2);ctx.fill();
-        }
-      });
-    };
-    drawFrontDots(worldSim.allies,'#34d399',Math.max(0.35,1.6*px));
-    drawFrontDots(worldSim.quarrels,'#facc15',Math.max(0.4,1.8*px));
-    drawFrontDots(worldSim.troops,'#fb923c',Math.max(0.45,2.0*px));
-    drawFrontDots(worldSim.wars,'#ef4444',Math.max(0.55,2.4*px));
-  }
   const cMap=Object.fromEntries(countries.map(c=>[c.id,c]));
   Object.entries(capitals).forEach(([cid,rid])=>{
     const own=cMap[cid],it=window._regById?.[rid];
@@ -889,25 +837,6 @@ function renderVectorScene(ctx,cw,ch,dpr,v){
     ctx.fillStyle='#fde047';ctx.fill();
     ctx.lineWidth=Math.max(0.25,1.2*px);ctx.strokeStyle='#050811';ctx.stroke();
   });
-  ctx.restore();
-}
-function drawHoiArrow(ctx,x1,y1,x2,y2,col,px){
-  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);
-  if(len<0.5)return;
-  const ang=Math.atan2(dy,dx);
-  const cx=(x1+x2)/2-Math.sin(ang)*len*0.18,cy=(y1+y2)/2+Math.cos(ang)*len*0.18;
-  ctx.save();
-  ctx.strokeStyle='rgba(5,8,17,0.85)';ctx.lineWidth=Math.max(1.1,5.2*px);ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(cx,cy,x2,y2);ctx.stroke();
-  ctx.strokeStyle=col;ctx.lineWidth=Math.max(0.65,3.1*px);
-  ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(cx,cy,x2,y2);ctx.stroke();
-  const ha=Math.atan2(y2-cy,x2-cx),hs=Math.max(1.8,7.5*px);
-  ctx.fillStyle=col;ctx.strokeStyle='#050811';ctx.lineWidth=Math.max(0.35,1.4*px);
-  ctx.beginPath();
-  ctx.moveTo(x2+Math.cos(ha)*hs*0.5,y2+Math.sin(ha)*hs*0.5);
-  ctx.lineTo(x2-Math.cos(ha-0.55)*hs,y2-Math.sin(ha-0.55)*hs);
-  ctx.lineTo(x2-Math.cos(ha+0.55)*hs,y2-Math.sin(ha+0.55)*hs);
-  ctx.closePath();ctx.fill();ctx.stroke();
   ctx.restore();
 }
 function renderLiveUnits(ctx,cw,ch,dpr){
@@ -927,13 +856,11 @@ function renderLiveUnits(ctx,cw,ch,dpr){
       drawSprite(ctx,'at',u.x,u.y,u.ang,ir*0.85,'#facc15',0);
     });
   });
-  worldSim.troops.forEach((tr,idx)=>{
+  worldSim.troops.forEach(tr=>{
     (tr.units||[]).forEach((u,ui)=>{
       if(u.x<visMinX||u.x>visMaxX||u.y<visMinY||u.y>visMaxY)return;
       const ux=Math.cos(u.ang),uy=Math.sin(u.ang);
-      const d=(Math.sin(t*1.4+idx+ui)*0.5+0.5)*ir*0.4;
-      const bx=u.x-ux*(ir*1.25-d),by=u.y-uy*(ir*1.25-d);
-      drawHoiArrow(ctx,bx-ux*ir*0.7,by-uy*ir*0.7,u.x-ux*ir*0.2,u.y-uy*ir*0.2,'#fb923c',px);
+      const bx=u.x-ux*ir*0.85,by=u.y-uy*ir*0.85;
       drawSprite(ctx,(ui%2===0)?'tank':'inf',bx,by,u.ang,ir*0.95,(ui%2===0)?'#fb923c':'#fdba74',stepF);
     });
   });
@@ -941,24 +868,22 @@ function renderLiveUnits(ctx,cw,ch,dpr){
     (w.units||[]).forEach((u,ui)=>{
       if(u.x<visMinX||u.x>visMaxX||u.y<visMinY||u.y>visMaxY)return;
       const ux=Math.cos(u.ang),uy=Math.sin(u.ang);
-      const cycle=(t*1.4+idx*0.41+ui*0.27)%1;
+      const cycle=(t*1.45+idx*0.41+ui*0.29)%1;
       const firing=cycle>0.72;
-      const push=Math.sin(t*1.6+idx+ui)*ir*0.24;
-      const recoil=firing?(Math.sin((cycle-0.72)/0.28*Math.PI)*ir*0.22):0;
-      const ax=u.x-ux*(ir*1.05-push+recoil),ay=u.y-uy*(ir*1.05-push+recoil);
-      const dx=u.x+ux*(ir*1.05+push*0.4),dy=u.y+uy*(ir*1.05+push*0.4);
-      const hx=u.x+ux*(ir*0.58),hy=u.y+uy*(ir*0.58);
-      if(ui%2===0)drawHoiArrow(ctx,ax-ux*ir*0.75,ay-uy*ir*0.75,dx-ux*ir*0.35,dy-uy*ir*0.35,'#ef4444',px);
-      drawSprite(ctx,'at',hx,hy,u.ang+Math.PI,ir*0.84,'#94a3b8',0);
+      const recoil=firing?(Math.sin((cycle-0.72)/0.28*Math.PI)*ir*0.24):0;
+      const ax=u.x-ux*(ir*0.95+recoil),ay=u.y-uy*(ir*0.95+recoil);
+      const dx=u.x+ux*(ir*0.95),dy=u.y+uy*(ir*0.95);
+      const hx=u.x+ux*(ir*0.48),hy=u.y+uy*(ir*0.48);
+      drawSprite(ctx,'at',hx,hy,u.ang+Math.PI,ir*0.82,'#94a3b8',0);
       drawSprite(ctx,(ui%2===0)?'tank':'inf',dx,dy,u.ang+Math.PI,ir*0.96,(ui%2===0)?'#60a5fa':'#93c5fd',firing?0:stepF);
       drawSprite(ctx,(ui%2===0)?'tank':'inf',ax,ay,u.ang,ir*1.02,(ui%2===0)?'#ef4444':'#fca5a5',firing?2:stepF);
       if(firing){
         const shellP=(cycle-0.72)/0.28;
-        const sx=ax+ux*ir*0.75+(dx-ax-ux*ir*0.75)*shellP;
-        const sy=ay+uy*ir*0.75+(dy-ay-uy*ir*0.75)*shellP;
-        ctx.fillStyle='#fef08a';ctx.beginPath();ctx.arc(ax+ux*ir*0.75,ay+uy*ir*0.75,ir*0.24,0,Math.PI*2);ctx.fill();
+        const sx=ax+ux*ir*0.72+(dx-ax-ux*ir*0.72)*shellP;
+        const sy=ay+uy*ir*0.72+(dy-ay-uy*ir*0.72)*shellP;
+        ctx.fillStyle='#fef08a';ctx.beginPath();ctx.arc(ax+ux*ir*0.72,ay+uy*ir*0.72,ir*0.24,0,Math.PI*2);ctx.fill();
         ctx.strokeStyle='#fde047';ctx.lineWidth=Math.max(0.3,1.4*px);
-        ctx.beginPath();ctx.moveTo(sx-ux*ir*0.4,sy-uy*ir*0.4);ctx.lineTo(sx,sy);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(sx-ux*ir*0.38,sy-uy*ir*0.38);ctx.lineTo(sx,sy);ctx.stroke();
         if(shellP>0.75){
           const br=(shellP-0.75)*4*ir*0.58;
           ctx.fillStyle='rgba(249,115,22,0.82)';ctx.beginPath();ctx.arc(dx,dy,br,0,Math.PI*2);ctx.fill();
