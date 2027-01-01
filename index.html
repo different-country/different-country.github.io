@@ -152,7 +152,7 @@
     <div class="map-stage" id="mapStage">
       <div class="map-hover-pill" id="hoverPill">Нажми на регион</div>
       <div class="sim-panel" id="simPanel">
-        <div class="sim-head"><span id="simDateLbl">🎄 ТЕСТ (старт 1 янв 00:00)</span><div style="display:flex;gap:5px;align-items:center"><button class="btn btn-primary" style="padding:3px 8px;font-size:11px" onclick="stepSimMonth(1)">⏩ +1 мес.</button><button class="btn btn-gray" style="padding:3px 7px;font-size:11px" onclick="stepSimMonth(0)">↺</button><button class="btn btn-gray" id="simMinBtn" style="padding:3px 8px;font-size:11px" onclick="toggleSimCollapse()">−</button></div></div>
+        <div class="sim-head"><span id="simDateLbl">📅 2027 • День 1</span><div style="display:flex;gap:5px;align-items:center"><button class="btn btn-primary" style="padding:3px 8px;font-size:11px" onclick="stepSimMonth(1)">⏩ +1 мес.</button><button class="btn btn-gray" style="padding:3px 7px;font-size:11px" onclick="stepSimMonth(0)">↺</button><button class="btn btn-gray" id="simMinBtn" style="padding:3px 8px;font-size:11px" onclick="toggleSimCollapse()">−</button></div></div>
         <div class="sim-feed" id="simFeed">⏳ Анализ пограничных держав...</div>
       </div>
       <div class="map-tip" id="mapTip"></div>
@@ -386,14 +386,10 @@ function stepSimMonth(delta){
   runWorldSimulation();
   if(cachedRegions.length){rebuildMapCache();requestRender(true);}
 }
-async function seedAllRealCountries(){
-  if(prompt('Пароль админа (1234):')!==PASS)return alert('Неверный пароль!');
-  const btn=document.getElementById('seedWorldBtn');
-  btn.disabled=true;btn.innerText='⏳ Гружу...';
+async function ensureRealCountriesLoaded(pushToCloud=false){
   try{
-    if(!cachedRegions.length){switchTab('map');await initMap();}
     const r=await fetch(REST_WLD);
-    if(!r.ok)throw new Error('Ошибка сети');
+    if(!r.ok)return false;
     const list=await r.json();
     const addedRows=[],a3ToId={};
     list.forEach((w,idx)=>{
@@ -413,21 +409,38 @@ async function seedAllRealCountries(){
         gov:'Государство ('+(w.region||'Мир')+')',pop,
         currency:'',lang:'',founded:'',
         desc:'Официальное название: '+official+'.\nРегион: '+(w.region||'Мир')+'.'+(cap?'\nСтолица: '+cap+'.':'')+(pop?'\nНаселение: '+pop+'.':''),
-        likes:0,created_at:Date.now()+idx
+        likes:0,created_at:1700000000000+idx
       };
       countries.push(row);addedRows.push(row);a3ToId[a3]=id;
     });
-    let painted=0;
-    cachedRegions.forEach(it=>{
-      if(!regClaims[it.rid]&&a3ToId[it.a3]){regClaims[it.rid]=a3ToId[it.a3];painted++;}
-    });
-    await saveDB(countries);saveMapState();renderAll();
+    if(cachedRegions.length){
+      cachedRegions.forEach(it=>{
+        if(!regClaims[it.rid]&&a3ToId[it.a3])regClaims[it.rid]=a3ToId[it.a3];
+      });
+    }
+    if(addedRows.length){
+      await saveDB(countries);
+      renderAll();
+      if(pushToCloud)enqUp(addedRows);
+    }
+    return addedRows.length;
+  }catch(e){return 0;}
+}
+async function seedAllRealCountries(){
+  if(prompt('Пароль админа (1234):')!==PASS)return alert('Неверный пароль!');
+  const btn=document.getElementById('seedWorldBtn');
+  btn.disabled=true;btn.innerText='⏳ Гружу...';
+  try{
+    if(!cachedRegions.length){switchTab('map');await initMap();}
+    await ensureRealCountriesLoaded(false);
+    saveMapState();renderAll();
     if(cachedRegions.length){runWorldSimulation();rebuildMapCache();requestRender(true);}
     document.getElementById('mapStatus').innerText='🌍 Стран: '+countries.length+' • Захвачено: '+Object.keys(regClaims).length;
-    if(addedRows.length&&confirm('Добавлено '+addedRows.length+' стран мира и закрашено '+painted+' регионов! Отправить в общую базу для друга?')){
-      enqUp(addedRows);
+    if(confirm('Загружено стран: '+countries.length+'. Отправить все реальные страны в общую базу для друга?')){
+      const reals=countries.filter(c=>String(c.id).startsWith('real_'));
+      enqUp(reals);
     }
-  }catch(e){alert('Не удалось скачать список стран: '+e.message);}
+  }catch(e){alert('Ошибка: '+e.message);}
   btn.disabled=false;btn.innerText='🌍 Все страны';
 }
 function noFlag(){
@@ -724,7 +737,7 @@ function getFlagImg(c){
   const img=new Image();img.crossOrigin='anonymous';
   img.onload=()=>{
     const cv=document.createElement('canvas');
-    cv.width=IS_MOB?180:380;cv.height=IS_MOB?112:240;
+    cv.width=IS_MOB?160:380;cv.height=IS_MOB?100:240;
     const cx=cv.getContext('2d');
     cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
     cx.drawImage(img,0,0,cv.width,cv.height);
@@ -1005,14 +1018,14 @@ function renderCanvas(){
   if(!cv||document.getElementById('mapView').style.display!=='flex')return;
   startUnitLoop();
   const stg=document.getElementById('mapStage');
-  const dpr=IS_MOB?Math.min(window.devicePixelRatio||1,1.35):Math.min(window.devicePixelRatio||1,1.8);
+  const dpr=IS_MOB?1.15:Math.min(window.devicePixelRatio||1,1.8);
   const cw=stg.clientWidth,ch=stg.clientHeight;
   if(!cw||!ch)return;
   const pw=Math.round(cw*dpr),ph=Math.round(ch*dpr);
   if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;snapDirty=true;}
   const ctx=cv.getContext('2d');
   const isMoving=!!(drag||pinchDist>0||animId);
-  const pad=IS_MOB?1.15:1.85;
+  const pad=IS_MOB?1.0:1.85;
   const sw=Math.round(pw*pad),sh=Math.round(ph*pad);
   const outOfBounds=snapVb&&(vb.x<snapVb.x||vb.y<snapVb.y||(vb.x+vb.w)>(snapVb.x+snapVb.w)||(vb.y+vb.h)>(snapVb.y+snapVb.h));
   if((!isMoving&&snapDirty)||!snapVb||snapCv.width!==sw||snapCv.height!==sh||(!isMoving&&outOfBounds)){
@@ -1107,6 +1120,7 @@ async function initMap(){
   if(adm1){mergeGeoData(world,adm1);document.getElementById('mapStatus').innerText='⏳ Подгружаем все 4 599 областей...';}
   const adm10=await getJson(CDN_10M);
   if(adm10)mergeGeoData(world,adm10);
+  if(!countries.some(c=>String(c.id).startsWith('real_'))){await ensureRealCountriesLoaded(false);runWorldSimulation();rebuildMapCache();requestRender(true);}
   document.getElementById('mapStatus').innerText='Регионов: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
 }
 function onRegClick(rid,rname){
@@ -1373,6 +1387,9 @@ async function syncAll(man=false){
       }
     });
     countries=Array.from(map.values());
+    if(!countries.some(c=>String(c.id).startsWith('real_'))){
+      await ensureRealCountriesLoaded(false);
+    }
     await saveDB(countries);b.innerText='⚡ CDN';b.style.color='#38bdf8';
     if(!activeId&&countries.length)activeId=countries[0].id;
     renderAll();if(!isEd&&activeId)renderArticle(activeId);
