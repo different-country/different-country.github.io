@@ -148,7 +148,7 @@
   </div>
   <div class="content" id="wikiView"><div id="newsContainer"></div><div id="mainContent"><div style="text-align:center;padding:50px;color:var(--mut)"><h2>Загружаем...</h2></div></div></div>
   <div id="mapView">
-    <div class="map-bar"><button class="btn btn-gray" id="paintModeBtn" onclick="togglePaintMode()">👁 Просмотр</button><button class="btn btn-gold" id="simToggleBtn" onclick="toggleLiveSim()">⚔️ Мир: ВКЛ</button><select class="map-select" id="mapSel" style="display:none" onchange="onMapCountryChange()"></select><select class="map-select" id="puppetSel" style="display:none" onchange="onPuppetChange()"></select><button class="btn btn-gold" id="fillCountryBtn" style="display:none" onclick="toggleFillCountry()">🌍 Страна: ВЫКЛ</button><button class="btn btn-gold" id="capModeBtn" style="display:none" onclick="toggleCapMode()">⭐ Столица: ВЫКЛ</button><button class="btn btn-gold" id="realPupBtn" style="display:none" onclick="toggleRealPupMode()">👑 Марионетка: ВЫКЛ</button><button class="btn btn-primary" id="autoClaimBtn" style="display:none" onclick="autoClaimFromText()">✨ Авто</button><button class="btn btn-red" id="clearCountryBtn" style="display:none" onclick="clearCountryMap()">🗑 Очистить</button><span id="mapStatus" style="font-size:11.5px;color:#cbd5e1">Загружаем карту...</span></div>
+    <div class="map-bar"><button class="btn btn-gray" id="paintModeBtn" onclick="togglePaintMode()">👁 Просмотр</button><button class="btn btn-gold" id="simToggleBtn" onclick="toggleLiveSim()">⚔️ Мир: ВКЛ</button><input class="map-select" id="mapSearchSel" placeholder="🔍 Поиск державы..." style="display:none;width:145px" oninput="filterMapSelect()"><select class="map-select" id="mapSel" style="display:none" onchange="onMapCountryChange()"></select><select class="map-select" id="puppetSel" style="display:none" onchange="onPuppetChange()"></select><button class="btn btn-gold" id="fillCountryBtn" style="display:none" onclick="toggleFillCountry()">🌍 Страна: ВЫКЛ</button><button class="btn btn-gold" id="capModeBtn" style="display:none" onclick="toggleCapMode()">⭐ Столица: ВЫКЛ</button><button class="btn btn-gold" id="realPupBtn" style="display:none" onclick="toggleRealPupMode()">👑 Марионетка: ВЫКЛ</button><button class="btn btn-primary" id="autoClaimBtn" style="display:none" onclick="autoClaimFromText()">✨ Авто</button><button class="btn btn-red" id="clearCountryBtn" style="display:none" onclick="clearCountryMap()">🗑 Очистить</button><span id="mapStatus" style="font-size:11.5px;color:#cbd5e1">Загружаем карту...</span></div>
     <div class="map-stage" id="mapStage">
       <div class="map-hover-pill" id="hoverPill">Нажми на регион</div>
       <div class="sim-panel" id="simPanel">
@@ -469,6 +469,38 @@ function syncMapBtns(){
   cb.innerText=capMode?'⭐ Столица: ВКЛ':'⭐ Столица: ВЫКЛ';cb.className=capMode?'btn btn-primary':'btn btn-gold';
   rb.innerText=realPupMode?'👑 Марионетка: ВКЛ':'👑 Марионетка: ВЫКЛ';rb.className=realPupMode?'btn btn-primary':'btn btn-gold';
 }
+function filterMapSelect(){
+  const q=(document.getElementById('mapSearchSel')?.value||'').toLowerCase().trim();
+  const sel=document.getElementById('mapSel');
+  if(!sel)return;
+  const cur=sel.value||selectedMapCid;
+  const list=countries.filter(c=>!q||(c.name||'').toLowerCase().includes(q)||(c.author||'').toLowerCase().includes(q));
+  sel.innerHTML='<option value="">-- Выбери державу ('+list.length+') --</option>'+list.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
+  if(cur&&list.some(c=>c.id===cur))sel.value=cur;
+  else if(q&&list.length===1){sel.value=list[0].id;onMapCountryChange();}
+}
+function pickCountryForMap(cid){
+  if(!paintMode&&prompt('Пароль админа (1234):')!==PASS)return alert('Неверный пароль!');
+  selectedMapCid=cid;
+  switchTab('map');
+  if(!paintMode){
+    paintMode=true;
+    document.getElementById('paintModeBtn').innerText='🖌 Захват (ВКЛ)';
+    document.getElementById('paintModeBtn').className='btn btn-primary';
+    ['mapSearchSel','mapSel','puppetSel','fillCountryBtn','capModeBtn','realPupBtn','autoClaimBtn','clearCountryBtn'].forEach(id=>{
+      document.getElementById(id).style.display='inline-block';
+    });
+  }
+  const ms=document.getElementById('mapSearchSel');
+  if(ms)ms.value='';
+  filterMapSelect();
+  const sel=document.getElementById('mapSel');
+  if(sel)sel.value=cid;
+  onMapCountryChange();
+  const c=countries.find(x=>x.id===cid);
+  document.getElementById('mapStatus').innerText='🖌 Выбрана «'+(c?c.name:cid)+'» — кликай по регионам!';
+  document.getElementById('mapCard').style.display='none';
+}
 function onMapCountryChange(){
   const cid=document.getElementById('mapSel').value;
   if(cid)selectedMapCid=cid;
@@ -500,12 +532,13 @@ function clearCountryMap(){
 function togglePaintMode(){
   if(!paintMode&&prompt('Пароль админа (1234):')!==PASS)return alert('Неверный пароль!');
   paintMode=!paintMode;
-  document.getElementById('paintModeBtn').innerText=paintMode?'🖌 Захват (ВКЛ)':'👁 Просмотр';
-  document.getElementById('paintModeBtn').className=paintMode?'btn btn-primary':'btn btn-gray';
-  ['mapSel','puppetSel','fillCountryBtn','capModeBtn','realPupBtn','autoClaimBtn','clearCountryBtn'].forEach(id=>{
+  const pb=document.getElementById('paintModeBtn');
+  pb.innerText=paintMode?'🖌 Захват (ВКЛ)':'👁 Просмотр';
+  pb.className=paintMode?'btn btn-primary':'btn btn-gray';
+  ['mapSearchSel','mapSel','puppetSel','fillCountryBtn','capModeBtn','realPupBtn','autoClaimBtn','clearCountryBtn'].forEach(id=>{
     document.getElementById(id).style.display=paintMode?'inline-block':'none';
   });
-  if(paintMode)onMapCountryChange();
+  if(paintMode){filterMapSelect();onMapCountryChange();}
   document.getElementById('mapStatus').innerText=paintMode?'Выбери державу и нажимай по карте!':'Регионов: '+cachedRegions.length+' • Захвачено: '+Object.keys(regClaims).length;
   document.getElementById('mapCard').style.display='none';
 }
@@ -1108,9 +1141,7 @@ function updateHoverUI(it,clientX,clientY,showTip){
   }
 }
 async function initMap(){
-  const sel=document.getElementById('mapSel'),cur=sel.value||selectedMapCid;
-  sel.innerHTML='<option value="">-- Выбери державу --</option>'+countries.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
-  if(cur&&countries.some(c=>c.id===cur))sel.value=cur;
+  filterMapSelect();
   onMapCountryChange();
   if(mapLoaded){runWorldSimulation();rebuildMapCache();return requestRender(true);}
   mapLoaded=true;
@@ -1365,7 +1396,7 @@ async function syncAll(man=false){
         try{
           const remotePack=JSON.parse(mr[0].desc);
           const remoteTs=Number(remotePack._ts||mr[0].created_at||0);
-          if(remotePack._claims&&remoteTs>localMapTs){
+          if(remotePack._claims&&(remoteTs>localMapTs||man)){
             unpackMapState(remotePack);
             try{localStorage.setItem('wiki_real_regions_v8',mr[0].desc);}catch(e){}
             saveMapDB(getMapPack());
@@ -1498,7 +1529,9 @@ function renderArticle(id){
   const badge=(w&&c.id===w.id)?' <span class="crown-pill">👑 Флаг недели</span>':'';
   const sub=c.motto?'<div class="wiki-subtitle">Девиз: «'+esc(c.motto)+'»</div>':'';
   document.getElementById('mainContent').innerHTML='<div class="wiki-container"><div class="wiki-header"><div><h1>'+esc(c.name)+badge+'</h1>'+sub+'</div>'
-    +'<div style="display:flex;gap:6px"><button class="btn btn-gold" onclick="setFotw(\''+c.id+'\')">👑 В топ</button>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary" onclick="pickCountryForMap(\''+c.id+'\')">🗺 На карту</button>'
+    +'<button class="btn btn-green" id="copyBtn_'+c.id+'" onclick="copyCountryInfo(\''+c.id+'\')">📋 Копировать</button>'
+    +'<button class="btn btn-gold" onclick="setFotw(\''+c.id+'\')">👑 В топ</button>'
     +'<button class="btn btn-gray" onclick="editCheck(\''+c.id+'\')">✏️ Редакт.</button>'
     +'<button class="btn btn-red" onclick="delCountry(\''+c.id+'\')">🗑</button></div></div>'
     +'<div class="wiki-body"><div class="wiki-text">'+esc(c.desc||'Описание пока не добавлено.')+'</div>'
@@ -1506,6 +1539,28 @@ function renderArticle(id){
     +'<button class="like-btn '+(isl?'liked':'')+'" onclick="toggleLike(\''+c.id+'\')">🔥 '+(isl?'Голос учтён':'Голосовать')+' ('+lk+')</button>'
     +'<button class="btn btn-gray" style="width:100%" onclick="dlFlag(\''+c.id+'\')">⬇ Скачать флаг</button></div>'
     +'<table class="infobox-table">'+(tbl||'<tr><td colspan="2" style="text-align:center;color:#9ca3af">Нет данных</td></tr>')+'</div></div></div>';
+}
+async function copyCountryInfo(id){
+  const c=countries.find(x=>x.id===id);if(!c)return;
+  const lines=[
+    '🏳️ '+c.name,
+    c.motto?('📜 Девиз: «'+c.motto+'»'):'',
+    c.author?('👤 Автор: '+c.author):'',
+    c.capital?('⭐ Столица: '+c.capital):'',
+    c.gov?('🏛 Правление: '+c.gov):'',
+    c.pop?('👥 Население: '+c.pop):'',
+    c.lang?('🗣 Язык: '+c.lang):'',
+    c.currency?('💰 Валюта: '+c.currency):'',
+    c.founded?('📅 Основана: '+c.founded):'',
+    c.desc?('\n'+c.desc):''
+  ].filter(Boolean).join('\n');
+  try{
+    await navigator.clipboard.writeText(lines);
+  }catch(e){
+    const ta=document.createElement('textarea');ta.value=lines;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();
+  }
+  const btn=document.getElementById('copyBtn_'+id);
+  if(btn){const old=btn.innerText;btn.innerText='✅ Скопировано!';setTimeout(()=>{btn.innerText=old;},1800);}
 }
 async function toggleLike(id){
   const c=countries.find(x=>x.id===id);if(!c)return;
@@ -1642,7 +1697,7 @@ function importWiki(e){
   };
   rd.readAsText(f);
 }
-(async()=>{await loadDB();await loadSeed();syncAll();pingOnline();setInterval(syncAll,25000);setInterval(pingOnline,12000);})();
+(async()=>{await loadDB();await loadSeed();syncAll();pingOnline();setInterval(syncAll,25000);setInterval(pingOnline,15000);})();
 </script>
 </body>
 </html>
