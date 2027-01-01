@@ -742,7 +742,7 @@ function getFlagImg(c){
     cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
     cx.drawImage(img,0,0,cv.width,cv.height);
     flagImgs[c.id]={src,el:cv};
-    if(!flagTimer)flagTimer=setTimeout(()=>{flagTimer=null;requestRender(true);},140);
+    if(!flagTimer)flagTimer=setTimeout(()=>{flagTimer=null;requestRender(true);},1200);
   };
   img.onerror=()=>{flagImgs[c.id]={src,el:null};};
   img.src=src;flagImgs[c.id]={src,el:null};
@@ -1642,7 +1642,7 @@ function importWiki(e){
   };
   rd.readAsText(f);
 }
-(async()=>{await loadDB();await loadSeed();syncAll();pingOnline();setInterval(syncAll,6000);setInterval(pingOnline,12000);})();
+(async()=>{await loadDB();await loadSeed();syncAll();pingOnline();setInterval(syncAll,25000);setInterval(pingOnline,12000);})();
 </script>
 </body>
 </html>
